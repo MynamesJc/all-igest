@@ -1,0 +1,35 @@
+
+.dropdown{
+    position: fixed;
+    z-index: 1100;
+    min-width: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+
+
+    background: rgba(255, 255, 255, 0.614);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    border: 1px solid var(--surface-hover);
+
+    border-radius: var(--border-radius);
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.062);
+    opacity: 0;
+    transform: translateY(-4px) scale(.97);
+    transform-origin: top right;
+    text-align: start;
+    animation: opact-appearing 0.34s forwards;
+}
+
+.dropdown .icon-text-button:hover{
+    background: var(--surface-hover) !important;
+    border-radius: var(--border-radius-small);
+    scale: 1;
+}
+.dropdown.show{
+    opacity: 1;
+    transform: none;
+}

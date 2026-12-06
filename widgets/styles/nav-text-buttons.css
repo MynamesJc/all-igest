@@ -1,0 +1,33 @@
+
+
+.nav-text-buttons {
+    display: flex;
+    gap: .5rem;
+}
+
+.nav-text-btn {
+    padding: 0.8rem 1.2rem;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    
+}
+
+.nav-text-buttons button{
+    font-size: var(--small-size);
+    font-family: 'Public Sans', Arial, Helvetica, sans-serif;
+    font-weight: 400;
+}
+
+.nav-text-btn:hover {
+    color: var(--primary-color);
+}
+
+.nav-text-btn.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+}

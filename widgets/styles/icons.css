@@ -1,0 +1,33 @@
+/* Circle Icons*/
+
+.icon-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--icon-bg);
+    color: var(--icon-color);
+}
+
+.icon-circle svg {
+    width: 50%;
+    height: 50%;
+}
+
+.icon-circle.sm { width: 1.75rem; height: 1.75rem; }
+.icon-circle.md { width: 2.5rem;  height: 2.5rem; }
+.icon-circle.lg { width: 3.5rem;  height: 3.5rem; }
+
+
+/* Click effect */
+.icon-circle{ cursor: pointer; }
+
+.icon-circle.clicked{
+    animation: icon-click .3s ease-out;
+}
+
+@keyframes icon-click{
+    0%   { transform: scale(.88); box-shadow: 0 0 0 0 currentColor; opacity: .7; }
+    100% { transform: scale(1);   box-shadow: 0 0 0 8px transparent; opacity: 1; }
+}

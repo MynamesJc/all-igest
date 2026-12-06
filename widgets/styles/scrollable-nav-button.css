@@ -1,0 +1,83 @@
+
+.scroll-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.scroll-nav-track {
+    display: flex;
+    gap: .6rem;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: .2rem 0;
+}
+
+.scroll-nav-track::-webkit-scrollbar {
+    display: none;
+}
+
+.scroll-nav-item {
+    flex-shrink: 0;
+    padding: .4rem .9rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-small);
+    background: var(--light-color);
+    color: var(--dark-color);
+    font-family: inherit;
+    font-size: var(--small-size);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s;
+}
+
+.scroll-nav-item:hover {
+    background: var(--surface-bg);
+}
+
+.scroll-nav-item.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+}
+
+.scroll-nav-arrow {
+    display: none;
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: var(--light-color);
+    color: var(--dark-color);
+    cursor: pointer;
+    transform: translateY(-50%);
+    box-shadow: 0 0 .6rem .6rem var(--light-color);
+}
+
+.scroll-nav-arrow.left {
+    left: 0;
+}
+
+.scroll-nav-arrow.left svg {
+    transform: rotate(90deg);
+}
+
+.scroll-nav-arrow.right {
+    right: 0;
+}
+
+.scroll-nav-arrow.right svg {
+    transform: rotate(-90deg);
+}
+
+.scroll-nav.can-left .scroll-nav-arrow.left,
+.scroll-nav.can-right .scroll-nav-arrow.right {
+    display: flex;
+}

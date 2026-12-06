@@ -1,0 +1,5 @@
+.text-link {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+.text-link:hover { text-decoration: underline; }

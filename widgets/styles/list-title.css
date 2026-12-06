@@ -1,0 +1,45 @@
+
+.list-title {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex: 1;
+}
+
+.list-title-leading {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.list-title-body {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.list-title-title {
+    font-size: var(--normal-size);
+    font-weight: 600;
+    color: var(--dark-color);
+}
+
+.list-title-subtitle {
+    font-size: var(--small-size);
+    color: var(--text-color);
+}
+
+.list-title-more {
+    font-size: var(--normal-size);
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.list-title-trailing {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    flex-shrink: 0;
+}

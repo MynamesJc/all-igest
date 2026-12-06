@@ -1,0 +1,72 @@
+.ipos-left-content{
+    flex: 1;
+    width: 100%;
+    background: var(--surface-bg);
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    gap: 1rem;
+    border: 1px solid var(--surface-hover);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.ipos-top{
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+}
+
+.ipos-header{ 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between; 
+    gap: 1rem; 
+    flex-wrap: wrap;
+     z-index: 50; 
+}
+.ipos-header-right{ 
+    display: flex; 
+    align-items: center; 
+    gap: 1.2rem; 
+}
+.ipos-divider{ 
+    width: 1px; 
+    height: 2rem; 
+    background: var(--surface-hover); 
+}
+
+
+.ipos-dashkit {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    width: 100%;
+
+}
+
+
+.ipos-dashkit > * {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-self: stretch;
+}
+
+.ipos-body{
+    flex: 1;
+    background: var(--light-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    border-radius: var(--border-radius-small);
+    padding: 1rem;
+}
+
+@media (max-width: 768px) {
+    .ipos-dashkit {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,222 @@
+@import url("https://fonts.googleapis.com/css2?family=Yellowtail&display=swap");
+
+
+.receipt-popup {
+    --receipt-bg: #ffffff;
+    --receipt-fg: #000000;
+    --receipt-muted: #60718D;
+    --receipt-brand: #c8102e;
+
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+    width: 490px;
+    max-width: 100%;
+    background: transparent;
+    box-shadow: none;
+}
+
+
+.receipt-popup .popup-header {
+    position: relative;
+    padding: 1rem 1rem 2.6rem;
+    background: var(--receipt-bg);
+    color: var(--receipt-fg);
+    border-radius: var(--border-radius-small);
+}
+
+.receipt-popup .popup-header::after {
+    content: "";
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1.1rem;
+    height: 14px;
+    background: #000;
+    border-radius: 999px;
+}
+
+
+.receipt-popup .popup-body {
+    position: relative;
+    z-index: 2;
+    margin-top: -3.9rem;
+    padding: 0;
+    background: transparent;
+}
+
+.receipt {
+    width: 100%;
+    max-width: 350px;
+    margin: 0 auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    background: var(--receipt-bg);
+    color: var(--receipt-fg);
+    font-family: var(--font-family);
+    font-size: var(--normal-size);
+    border-radius: 0 0 var(--border-radius-small) var(--border-radius-small);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.101);
+
+    animation: receipt-out 8s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes receipt-out {
+    from { transform: translateY(-100%); }
+    to   { transform: translateY(0); }
+}
+
+.receipt-muted {
+    color: var(--receipt-muted);
+}
+
+/* En-tête du ticket */
+.receipt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.receipt-head h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.receipt-head small {
+    font-size: 0.6rem;
+}
+
+.receipt-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+}
+
+.receipt-meta b {
+    font-size: 0.65rem;
+}
+
+.receipt-meta span {
+    color: var(--receipt-muted);
+    font-size: 0.6rem;
+}
+
+/* Entreprise */
+.receipt-company {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--receipt-muted);
+}
+
+.receipt-company img {
+    max-height: 50px;
+}
+
+.receipt-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 2;
+    color: var(--receipt-brand);
+}
+
+.receipt-brand span {
+    font-family: "Yellowtail", cursive;
+    font-size: 2.2rem;
+    transform: rotate(-3deg);
+}
+
+.receipt-brand small {
+    margin-top: 0.15rem;
+    font-family: var(--font-family);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+}
+
+/* Date */
+.receipt-date {
+    padding: 0.45rem 0;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-top: 1px dashed var(--receipt-fg);
+    border-bottom: 1px dashed var(--receipt-fg);
+}
+
+/* Lignes */
+.receipt-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--receipt-fg);
+}
+
+.receipt-line b {
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.receipt-line > div {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+}
+
+.receipt-line > div span:first-child {
+    color: var(--receipt-muted);
+}
+
+.receipt-line > div span:last-child {
+    font-weight: 600;
+}
+
+/* Total */
+.receipt-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* Code-barres */
+.receipt-barcode {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0.6rem auto 0;
+}
+
+.receipt-thanks {
+    margin: 0;
+    text-align: center;
+    font-size: 0.6rem;
+    font-weight: 500;
+}
+
+/* Pied */
+.receipt-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* ---------- Bouton du bas ---------- */
+.receipt-popup .popup-footer {
+    padding: 0;
+    background: transparent;
+    border: 0;
+}

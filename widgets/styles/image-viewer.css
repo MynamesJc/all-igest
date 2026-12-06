@@ -1,0 +1,42 @@
+
+
+.image-viewer{
+    width: calc(100vw - 2rem);
+    height: calc(100vh - 2rem);
+    display: flex;
+    flex-direction: column;
+}
+.viewer-bar{ flex-shrink: 0; padding: 0.5rem 0.8rem; }
+.viewer-avatar{
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.viewer-stage{
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+}
+.viewer-image{
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 8px;
+    object-fit: contain;
+    cursor: zoom-in;
+    animation: viewer-in .25s ease-out;
+    transition: transform .25s ease;
+}
+.viewer-stage.zoomed .viewer-image{
+    transform: scale(1.8);
+    cursor: zoom-out;
+}
+
+@keyframes viewer-in{
+    from{ opacity: 0; transform: scale(.88); }
+    to  { opacity: 1; transform: scale(1); }
+}

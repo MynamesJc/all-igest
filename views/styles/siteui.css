@@ -1,0 +1,91 @@
+
+
+.site-left-content,
+.site-right-content{
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    padding: 1rem;
+    background: var(--light-color);
+    border-radius: var(--border-radius);
+}
+
+.site-left-content{
+    position: relative;
+    border: 1px solid var(--surface-hover);
+    background: var(--surface-bg);
+}
+.site-left-content > *{ flex-shrink: 0; }
+
+.site-card{
+    padding: 1rem;
+    background: var(--light-color);
+    border: 1px solid var(--surface-hover);
+    border-radius: var(--border-radius);
+}
+.site-card-head{ margin-bottom: .8rem; }
+
+.site-info-grid{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+}
+.site-field{ display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.site-field-value{ display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.site-field-value svg{ flex-shrink: 0; color: var(--text-color); }
+
+.site-members-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+.site-member-card{
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .7rem;
+    border: 1px solid var(--surface-hover);
+    border-radius: var(--border-radius);
+}
+.site-member-body{ display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; min-width: 0; }
+.site-member-name{ font-size: var(--small-size); color: var(--dark-color); font-weight: 500; }
+
+.level-chip{
+    padding: .15rem .6rem;
+    border-radius: 1rem;
+    font-size: var(--small-size);
+    background: var(--surface-bg);
+    color: var(--primary-color);
+}
+.count-chip{
+    padding: .2rem .7rem;
+    border-radius: 1rem;
+    font-size: var(--small-size);
+    background: var(--surface-bg);
+    color: var(--primary-color);
+}
+
+.site-history{ flex: 1; min-height: 0; }
+
+.site-members-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    width: 100%;
+}
+
+.site-members-grid > *{
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-self: stretch;
+}
+
+@media (max-width: 768px){
+    .site-info-grid{ grid-template-columns: 1fr; }
+    .site-members-grid{ grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,14 @@
+.alert-box{
+    background: var(--light-color);
+    border-radius: 16px;
+    width: min(380px, 92vw);
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+.alert-actions{
+    display: flex;
+    gap: 1rem;
+}
+.alert-actions .simple-button{ flex: 1; }

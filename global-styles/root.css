@@ -1,0 +1,102 @@
+:root{
+    --surface-bg : #f0f2f4;
+    --surface-bg-light : #02b8f513;
+    --primary-color : #4285ac;
+    --primary-dark-color : #2a7991;
+    /*--primary-color : #00B1D4;
+    --primary-dark-color : #00B1D4;*/
+    --light-color : #ffffff;
+    --dark-color : #000000;
+    --dark-diluated : #000000d3;
+    --surface-hover : #c9cddb45;
+
+    --text-color :  #60718D;
+    --text-muted-color : #5b5e61d4;
+    --hover-color : #EFEFEF;
+    --text-light : #3e4551;
+
+    --succes-color : #41D29D;
+    --succes-bg : #41d29d1b;
+    --danger-color : #E71D1D;
+    --danger-bg : #e71d1d79;
+    
+
+    --warning-color : #ff8000;
+    --warning-bg : #ffb3661b;
+    
+
+    --border-color : #cce9eb;
+
+
+    --large-size : 2rem;
+    --marge-size : 1.3rem;
+    --middle-size : 1rem;
+    --normal-size : 0.9rem;
+    --small-size : 0.8rem;
+    --minimal-size : 0.75rem;
+
+    --border-radius-lg : 30px;
+    --border-radius-md : 15px;
+    --border-radius : 10px;
+    --border-radius-small : 5px;
+
+    --font-family :'Public Sans', Arial, Helvetica, sans-serif;
+}
+
+:root[data-theme="dark"]{
+    color-scheme: dark;
+
+    --surface-bg : #151d24;
+    --surface-bg-light : #42abac1f;
+    --primary-color : #4cbcbd;
+    --primary-dark-color : #5ccfd0;
+    --light-color : #1e2830;
+    --dark-color : #f1f5f9;
+    --dark-diluated : #f1f5f9d3;
+    --surface-hover : #ffffff14;
+
+    --text-color : #9aabc2;
+    --text-muted-color : #8d99a8d4;
+    --hover-color : #2a3640;
+    --text-light : #c3cedb;
+
+    --succes-color : #4ade9f;
+    --succes-bg : #4ade9f1f;
+    --danger-color : #ff5a5a;
+    --danger-bg : #ff5a5a40;
+
+    --warning-color : #ff9a3d;
+    --warning-bg : #ff9a3d1f;
+
+    --border-color : #2c3a44;
+}
+
+@media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+        color-scheme: dark;
+
+        --surface-bg : #151d24;
+        --surface-bg-light : #42abac1f;
+        --primary-color : #4cbcbd;
+        --primary-dark-color : #5ccfd0;
+        --light-color : #1e2830;
+        --dark-color : #f1f5f9;
+        --dark-diluated : #f1f5f9d3;
+        --surface-hover : #ffffff14;
+
+        --text-color : #9aabc2;
+        --text-muted-color : #8d99a8d4;
+        --hover-color : #2a3640;
+        --text-light : #c3cedb;
+
+        --succes-color : #4ade9f;
+        --succes-bg : #4ade9f1f;
+        --danger-color : #ff5a5a;
+        --danger-bg : #ff5a5a40;
+
+        --warning-color : #ff9a3d;
+        --warning-bg : #ff9a3d1f;
+
+        --border-color : #2c3a44;
+    }
+}

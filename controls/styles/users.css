@@ -1,0 +1,89 @@
+
+.members-table{ table-layout: fixed; min-width: 760px; }
+.members-table th:nth-child(1){ width: 80px; }
+.members-table th:nth-child(2){ width: 20%; }
+.members-table th:nth-child(3){ width: 16%; }
+.members-table th:nth-child(4){ width: 20%; }
+.members-table th:nth-child(5){ width: 90px; }
+.members-table th:nth-child(6){ width: 120px; }
+.members-table th:nth-child(7){ width: 80px; }
+
+.level-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    color: var(--light-color);
+    font-size: var(--small-size);
+    font-weight: 600;
+    background: var(--primary-color);
+}
+.level-b { background: var(--succes-color); }
+.level-c { background: #3b5b9a; }
+.level-d { background: var(--primary-color); }
+
+.status-badge {
+    display: inline-block;
+    min-width: 5rem;
+    padding: .2rem .75rem;
+    border-radius: 1rem;
+    text-align: center;
+    font-size: var(--small-size);
+}
+.status-badge.online  { background: rgba(0, 180, 120, .12); color: var(--succes-color); }
+.status-badge.offline { background: rgba(0, 0, 0, .06);     color: var(--text-color); }
+
+.user-online{
+    color: var(--succes-color);
+}
+.user-offline{
+    color: var(--text-color);
+}
+
+/* Caissiers */
+
+.caissier-block {
+    position: relative;
+}
+
+.caissier-stack {
+    display: flex;
+    align-items: center;
+}
+
+.caissier-avatar {
+    margin-left: -.7rem;
+    border: 2px solid var(--light-color);
+    border-radius: 50%;
+}
+
+.caissier-avatar:first-child {
+    margin-left: 0;
+}
+
+.caissier-block {
+    position: relative;
+    z-index: 50;
+}
+
+.caissier-popover {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 280px;
+    padding: .8rem;
+    background: var(--light-color);
+    border: 1px solid var(--surface-hover);
+    border-radius: var(--border-radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+    flex-direction: column;
+    gap: .6rem;
+    z-index: 100;
+}
+
+.caissier-block:hover .caissier-popover {
+    display: flex;
+}

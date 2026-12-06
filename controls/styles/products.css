@@ -1,0 +1,116 @@
+
+
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem;
+}
+
+.product-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: .6rem;
+    border: 1px solid var(--surface-hover);
+    border-radius: var(--border-radius);
+    transition: all 0.3s ease;
+    background: var(--light-color);
+}
+
+.product-card:hover {
+    box-shadow: 0 3px 18px rgba(0, 0, 0, .07);
+    background: var(--surface-bg);
+    scale: 0.98;
+}
+
+.product-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    max-width: 120px;
+    max-height: 150px;
+    overflow: hidden;
+    border-radius: calc(var(--border-radius) - 2px);
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.product-initial {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.product-body {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .6rem .2rem .2rem;
+    width: 100%;
+}
+
+.product-info {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+}
+
+.product-name {
+    overflow: hidden;
+    font-size: var(--normal-size);
+    font-weight: 600;
+    color: var(--dark-color);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.product-price {
+    font-size: var(--small-size);
+    color: var(--text-color);
+}
+
+.product-body .icon-button,
+.product-body button {
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+}
+
+
+
+/* Product list */
+
+.product-list{
+    background: var(--light-color);
+    border-radius: 16px;
+    width: 45%;
+    height: 85%;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    box-sizing: border-box;
+    flex: none;
+}
+
+.product-list:not(.open) .head-content > button {
+    transform: rotate(180deg);
+}
+
+@media (max-width: 768px) {
+    .product-list{
+        width: 100%;
+        height: 70%;
+    }
+}

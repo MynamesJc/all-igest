@@ -1,0 +1,124 @@
+.date-widget {
+    display: inline-flex;
+    flex-direction: column;
+    gap: .3rem;
+}
+
+.date-long {
+    font-size: var(--small-size);
+    color: var(--surface-bg);
+}
+
+.date-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.date-clock {
+    font-size: var(--normal-size);
+    font-weight: bold;
+    color: var(--light-color);
+}
+
+.date-select {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    width: max-content;
+    font-size: var(--small-size);
+    font-family: var(--font-family );
+    color: var(--light-color);
+    cursor: pointer;
+}
+
+
+.date-select{
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: var(--normal-size);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.cal{
+    width: min(340px, 92vw);
+    padding: 1rem;
+    border-radius: 16px;
+    background: var(--light-color);
+    box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.cal-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem;
+}
+
+.cal-title{
+    flex: 1;
+    text-align: center;
+    font-weight: 600;
+    color: var(--dark-color);
+}
+
+.cal-nav{
+    width: 2rem;
+    height: 2rem;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-color);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+.cal-nav:hover{ background: var(--surface-hover); }
+
+.cal-grid{
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+}
+
+.cal-weekdays span{
+    font-size: var(--small-size);
+    color: var(--text-light);
+    padding: .25rem 0;
+}
+
+.cal-day{
+    aspect-ratio: 1;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-color);
+    cursor: pointer;
+}
+.cal-day:hover{ background: var(--surface-hover); }
+.cal-day.today{ border: 1px solid var(--primary-color); }
+.cal-day.selected{
+    background: var(--primary-color);
+    color: var(--light-color);
+}
+
+.cal-foot{
+    display: flex;
+    justify-content: space-between;
+}
+.cal-link{
+    background: transparent;
+    border: none;
+    color: var(--primary-color);
+    font-weight: 500;
+    cursor: pointer;
+}

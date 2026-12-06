@@ -1,0 +1,34 @@
+.app-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    box-sizing: border-box;
+    width: 100%;
+    padding:0.5rem 1.5rem;
+    
+}
+
+.app-bar__leading,
+.app-bar__middle,
+.app-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.app-bar__leading {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+}
+
+.app-bar__middle {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+}
+
+.app-bar__actions {
+    flex: 0 0 auto;
+    justify-content: flex-end;
+}

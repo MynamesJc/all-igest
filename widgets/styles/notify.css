@@ -1,0 +1,18 @@
+
+.overlay-notify{ pointer-events: none; }
+.overlay-notify .overlay-content{ pointer-events: auto; }
+
+.notify-box{
+    background: var(--light-color);
+    border-radius: 12px;
+    min-width: 260px;
+    padding: 0.9rem 1.1rem;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.078);
+    border: 1px solid var(--border-color);
+}
+.notify-spinner{
+    font-size: 20px;
+    color: var(--primary-color);
+}
+.notify-ok{ color: #22a06b; display: flex; }
+.notify-ko{ color: #e5484d; display: flex; }

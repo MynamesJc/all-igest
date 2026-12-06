@@ -1,0 +1,46 @@
+#app-body { --dx: 60px; }
+
+.slide-out { animation: slide-out 280ms cubic-bezier(.4, 0, 1, 1) forwards; }
+.slide-in  { animation: slide-in  320ms cubic-bezier(0, 0, .2, 1) both; }
+
+@keyframes slide-out {
+    to   { opacity: 0; transform: translateX(calc(var(--dx) * -1)); }
+}
+@keyframes slide-in {
+    from { opacity: 0; transform: translateX(var(--dx)); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slide-out, .slide-in { animation: none; }
+}
+
+
+
+.auth-wrapper{
+    padding: 1rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+}
+
+.auth-grid-wrapper {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    width: 70%;
+}
+
+.auth-grid-wrapper .default-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .auth-grid-wrapper {
+        grid-template-columns: 1fr;
+        width: 90%;
+    }
+}
