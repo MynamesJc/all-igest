@@ -18,6 +18,28 @@ async function call(body) {
 }
 
 export const paymentsService = {
+    getRestToPay : (siteId, dateFrom, dateTo) => call({
+        action: "getRestToPay",
+        siteId,
+        dateFrom,
+        dateTo
+    }),
+
+    getCashedAmount : (siteId, dateFrom, dateTo) => call({
+        action: "getCashedAmount",
+        siteId,
+        dateFrom,
+        dateTo
+    }),
+
+    getCashierCashed : (userId, siteId, dateFrom, dateTo) => call({
+        action: "getCashierCashed",
+        siteId,
+        userId,
+        dateFrom,
+        dateTo
+    }),
+
     createPayment : (cmdId, amount, userId, siteId) =>
         call({ action: "createPayment", cmdId, amount, userId, siteId }),
 

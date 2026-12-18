@@ -7,6 +7,33 @@ export class Products{
     static get owner() {return LocalStorage.getUser()}
     static get company() {return LocalStorage.getCompany()}
 
+    static async createOwnerProduct(product){
+        const entrepId = Products.company?.entrepId;
+        if (!entrepId) throw new Error("Entreprise introuvable");
+
+        const r = await productsService.createOwnerProduct(entrepId, product);
+        if (r.status !== "success") throw new Error(r.message || "La création a échoué.");
+        return r;
+    }
+
+    static async updateOwnerProduct(product){
+        const entrepId = Products.company?.entrepId;
+        if (!entrepId) throw new Error("Entreprise introuvable");
+
+        const r = await productsService.updateOwnerProduct(entrepId, product);
+        if (r.status !== "success") throw new Error(r.message || "La modification a échoué.");
+        return r;
+    }
+
+    static async deleteOwnerProduct(productId){
+        const entrepId = Products.company?.entrepId;
+        if (!entrepId) throw new Error("Entreprise introuvable");
+
+        const r = await productsService.deleteOwnerProduct(entrepId, productId);
+        if (r.status !== "success") throw new Error(r.message || "La suppression a échoué.");
+        return r;
+    }
+
     static async getOwnerProductsCategories() {
         const entrepId = Products.company?.entrepId;
         if (!entrepId) return [];
@@ -30,6 +57,38 @@ export class Products{
         }
         return r.ownerProducts ?? [];
     }
+
+    static async createOwnerCategory(category){
+        const entrepId = Products.company?.entrepId;
+        if (!entrepId) throw new Error("Entreprise introuvable");
+
+        const r = await productsService.createOwnerCategory(entrepId, category);
+        if (r.status !== "success") throw new Error(r.message || "La création a échoué.");
+        return r;
+    }
+
+    static async updateOwnerCategory(category){
+        const entrepId = Products.company?.entrepId;
+        if (!entrepId) throw new Error("Entreprise introuvable");
+
+        const r = await productsService.updateOwnerCategory(entrepId, category);
+        if (r.status !== "success") throw new Error(r.message || "La modification a échoué.");
+        return r;
+    }
+
+    static async getProductById(productId){
+        const entrepId = Products.company?.entrepId;
+        if (!entrepId) return null;
+
+        const r = await productsService.getProductById(entrepId, productId);
+        if (r.status !== "success") {
+            console.error(r.message);
+            return null;
+        }
+        return r.product ?? null;
+    }
+
+    // Some Ui functions
 
     static createProductCard(product, onAdd = () => {}) {
         const image = product.image

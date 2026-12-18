@@ -47,6 +47,14 @@ export const ordersService = {
         dateTo 
     }),
 
+    getOrdersCount : (entrepId, siteId, dateFrom, dateTo) => call({
+        action: "getOrdersCount", 
+        entrepId, 
+        siteId, 
+        dateFrom, 
+        dateTo 
+    }),
+
     getOrdersByCmdId : (cmdId) => call({
         action: "getOrdersByCmdId", 
         cmdId 

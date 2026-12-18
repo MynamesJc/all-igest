@@ -186,6 +186,22 @@ const app_icons = [
         name: "download",
         svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>`
     },
+    {
+        name: "stock-in",
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v6"/><path d="M9 10.5l3 3 3-3"/><path d="M8 17h8"/></svg>`
+    },
+    {
+        name: "inventory",
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="6" rx="1"/><path d="M3 13h5l1 2h6l1-2h5"/><path d="M3 13v7h18v-7"/></svg>`
+    },
+    {
+        name: "info",
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`
+    },
+    {
+        name: "product",
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2 20.6 7v10L12 21.8 3.4 17V7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.8 7.2 12 12l8.2-4.8M12 12v9.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    },
 ]; 
 
 const SPINNER = `<i class="fa-solid fa-spinner fa-spin btn-spinner"></i>`;

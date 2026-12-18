@@ -24,6 +24,11 @@ export class ReceiptPopup {
         const company = LocalStorage.company;
         const user = LocalStorage.connectedUser;
 
+        if (!items.length) {
+            create_notify().warn("Attention !", `Aucun article ajouté à la commande ${order.cmdId}`);
+            return;
+        }
+
 
         const grouped = {};
         items.forEach(i => {
@@ -102,7 +107,16 @@ export class ReceiptPopup {
                             ${company?.logo
                                 ? `<img src="${company.logoUrl}" alt="">`
                                 : `<div class="receipt-brand">
-                                    <span>${company?.name ?? ""}</span>
+                                    <svg class="brand-arc" viewBox="0 -10 300 80" aria-label="${company?.name ?? ""}">
+                                        <defs>
+                                            <path id="brand-curve" d="M 30 100 A 120 80 0 0 1 270 100" />
+                                        </defs>
+                                        <text>
+                                            <textPath href="#brand-curve" startOffset="50%" text-anchor="middle">
+                                                ${company?.name ?? ""}
+                                            </textPath>
+                                        </text>
+                                    </svg>
                                     ${company?.subtitle ? `<small>${company.subtitle}</small>` : ""}
                                 </div>`}
                             ${company?.ifu ? `<span class="receipt-muted">IFU : ${company.ifu}</span>` : ""}

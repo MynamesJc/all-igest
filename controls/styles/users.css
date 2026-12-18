@@ -87,3 +87,7 @@
 .caissier-block:hover .caissier-popover {
     display: flex;
 }
+
+.caissier-period{
+    font-size: var(--small-size);
+}

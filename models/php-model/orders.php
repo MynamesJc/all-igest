@@ -122,28 +122,47 @@ try {
             $end = date("Y-m-d", strtotime(($to ?? $from) . " +1 day"));
 
             $st = $pdo->prepare("
-                SELECT o.cmdId,
-                    MAX(o.clientName)    AS clientName,
-                    MIN(o.orderDate)     AS orderDate,
-                    MAX(o.state)         AS state,
-                    SUM(o.quantity)      AS totalQty,
-                    COALESCE(p.amount, 0)     AS amount,
-                    COALESCE(p.amountPaid, 0) AS amountPaid
+                SELECT DISTINCT
+                    o.cmdId,
+                    o.clientName,
+                    o.orderDate,
+                    o.state,
+                    p.*
                 FROM orders o
-                LEFT JOIN (
-                    SELECT cmdId, MAX(amount) AS amount, SUM(amountPaid) AS amountPaid
-                    FROM payments
-                    GROUP BY cmdId
-                ) p ON p.cmdId = o.cmdId
+                LEFT JOIN payments p ON p.cmdId = o.cmdId
                 WHERE o.entepId = ? AND o.siteId = ?
                 AND o.orderDate >= ? AND o.orderDate < ?
-                GROUP BY o.cmdId, p.amount, p.amountPaid
-                ORDER BY orderDate DESC");
+                ORDER BY o.orderDate DESC");
             $st->execute([$entrepId, $siteId, $from . " 00:00:00", $end . " 00:00:00"]);
 
             echo json_encode(["status" => "success", "orders" => $st->fetchAll(PDO::FETCH_ASSOC)]);
             break;
         
+
+        case "getOrdersCount":
+            $entrepId = $data["entrepId"] ?? "";
+            $siteId   = $data["siteId"] ?? "";
+            if ($entrepId === "" || $siteId === "") throw new Exception("entrepId ou siteId manquant");
+
+            $from = $data["dateFrom"] ?? date("Y-m-d");
+            $to   = $data["dateTo"] ?? null;
+
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) throw new Exception("Date de début invalide");
+            if ($to !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) throw new Exception("Date de fin invalide");
+
+            $end = date("Y-m-d", strtotime(($to ?? $from) . " +1 day"));
+
+            $st = $pdo->prepare("
+                SELECT COUNT(DISTINCT cmdId) AS total
+                FROM orders
+                WHERE entepId = ? AND siteId = ?
+                AND orderDate >= ? AND orderDate < ?");
+            $st->execute([$entrepId, $siteId, $from . " 00:00:00", $end . " 00:00:00"]);
+
+            echo json_encode(["status" => "success", "total" => (int)$st->fetchColumn()]);
+            break;
+
+
         case "getOrdersByCmdId":
             $cmdId = $data["cmdId"] ?? "";
             if ($cmdId === "") throw new Exception("cmdId manquant");

@@ -7,6 +7,7 @@ import { Sessions } from "./sessions.js";
 import { register_memberTable } from "../global-scripts/listeners.js";
 import { ImemberUI } from "../views/scripts/imember_ui.js";
 import { Sites } from "./sites.js";
+import { Payments } from "./payments.js";
 
 
 
@@ -45,6 +46,16 @@ export class User {
     static defaultOwnerMember = {}
     static ownerUser = null;
     static get owner() { return User.ownerUser; }
+    static memberFilter = { level: "all", query: "" };
+    static ownerMembers = [];
+
+    static setMemberFilter(patch = {}) {
+        User.memberFilter = { ...User.memberFilter, ...patch };
+    }
+
+    static resetMemberFilter() {
+        User.memberFilter = { level: "all", query: "" };
+    }
 
     
 
@@ -109,6 +120,7 @@ export class User {
         if(r.status === "success") return r.ownerUsers;
     }
 
+
     static async countOwnerUsers() {
         const ownerUsers = await this.getOwnerUsers();
         if (!ownerUsers?.length) return { connectedCount: [], disconnectedCount: [], total: 0 };
@@ -130,6 +142,9 @@ export class User {
 
         return { connectedCount, disconnectedCount, total: ownerUsers.length };
     }
+
+
+    
 
 
 
@@ -165,65 +180,39 @@ export class User {
     }
 
 
-    static async createUserDashkit() {
-
-        try{
+    static async createUserDashkit(reload = false) {
+        try {
             const { connectedCount, disconnectedCount, total } = await this.countOwnerUsers();
 
-            let html =  `
-                ${create_simpleCard(
-                    `
-                        ${create_listTitle(
-                            create_icon("member","var(--primary-color)", "var(--light-color)"),
-                            create_simple_text("Membres",  "var(--small-size)",  "var(--text-light)","start", "500", ),
-                            create_simple_text(`${total.toString()}`,  "var(--middle-size)",  "var(--primary-color)","start", "700", ),
-                        )}
-                    `,
-                    {style : `background : var(--surface-bg-light);`}
-                )}
-                ${create_simpleCard(
-                    `
-                        ${create_listTitle(
-                            create_icon("online", "var(--succes-color)", "var(--light-color)"),
-                            create_simple_text("En ligne",  "var(--small-size)",  "var(--text-light)","start", "500", ),
-                            create_simple_text(String(connectedCount.length).padStart(2, "0") ,  "var(--middle-size)",  "var(--succes-color)","start", "700", ),
-                        )}
-                    `,
-                    {style : `background : var(--succes-bg);`}
-                )}
-                ${create_simpleCard(
-                    `
-                        ${create_listTitle(
-                            create_icon("offline", "var(--warning-color)", "var(--light-color)" ),
-                            create_simple_text("H. Ligne",  "var(--small-size)",  "var(--text-light)","start", "500", ),
-                            create_simple_text(String(disconnectedCount.length).padStart(2, "0"),  "var(--middle-size)",  "var(--warning-color)","start", "700", ),
-                        )}
-                    `,
-                    {style : `background : var(--warning-bg);`}
-                )}
+            const card = (icon, label, value, color, bg, iconBg) => create_simpleCard(
+                create_listTitle(
+                    create_icon(icon, iconBg, "var(--light-color)"),
+                    create_simple_text(label, "var(--small-size)", "var(--text-light)", "start", "500"),
+                    create_simple_text(value, "var(--middle-size)", color, "start", "700")
+                ),
+                { style: `background: ${bg};` }
+            );
+
+            const pad = n => String(n).padStart(2, "0");
+
+            const html = `
+                ${card("member",  "Membres",  String(total),                 "var(--primary-color)", "var(--light-color)", "var(--primary-color)")}
+                ${card("online",  "En ligne", pad(connectedCount.length),    "var(--succes-color)",  "var(--light-color)", "var(--succes-color)")}
+                ${card("offline", "H. Ligne", pad(disconnectedCount.length), "var(--warning-color)", "var(--light-color)", "var(--warning-color)")}
             `;
+
+            if (reload) {
+                const el = document.querySelector(".imember-header .head-right");
+                if (el) el.innerHTML = html;
+            }
 
             return html;
 
-        }catch{
-            //
+        } catch {
+            return "";
         }
-
     }
 
-
-
-
-    static memberFilter = { level: "all", query: "" };
-    static ownerMembers = [];
-
-    static setMemberFilter(patch = {}) {
-        User.memberFilter = { ...User.memberFilter, ...patch };
-    }
-
-    static resetMemberFilter() {
-        User.memberFilter = { level: "all", query: "" };
-    }
 
     static async loadOwnerMembers() {
         const users = (await User.getOwnerUsers()) || [];
@@ -235,6 +224,7 @@ export class User {
         User.ownerUser = r.status === "success" ? r.user : null;
         console.log("owner", User.ownerUser);
     }
+
 
     static getFilteredMembers() {
         const norm = (s = "") => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -342,7 +332,7 @@ export class User {
                     m.userName || "Nom non renseigné",     
                     roleChip,              
                     status,                
-                    create_icon_button(get_icon("more-vertical", 16), "var(--text-color)", "", () => {ImemberUI.renderMemberInfos(m);  if (is_compact()) open_right_content();} )         
+                    create_icon_button(get_icon("more-vertical", 16), "var(--text-color)", "", () => {ImemberUI.selectMember(m);} )         
                 )
             );
         }).join("");
@@ -352,7 +342,7 @@ export class User {
     }
 
 
-    static async  build_ownerCashierList() {
+    static async  build_ownerCashierList(reload = false) {
         await User.loadOwnerMembers();
 
         const site = Sites.selectedSite;
@@ -362,6 +352,7 @@ export class User {
         const cashiers = User.ownerMembers.filter(m => m.siteId === site.siteId && m.userProfile === "C");
         if (owner && !cashiers.some(c => c.userId === owner.userId)) cashiers.unshift(owner);
         if (!cashiers.length) return "";
+
 
 
         const connected = cashiers.find(c => c.userId === User.userConnected?.userId) || cashiers[0];
@@ -376,29 +367,41 @@ export class User {
             </div>
         `;
 
+        const amounts = await Promise.all(cashiers.map(c => Payments.getCashierCashed(c.userId)));
+
         const popover = `
             <div class="caissier-popover">
-                <span class="caissier-period">Du 21/11/2026 au ../../....</span>
+                <span class="caissier-period">Du ${date_long(new Date())}</span>
                 ${cashiers.map((c, i) => create_listTitle(
                     User.createMemberProfile(c.picture ?? User.company?.logoUrl, c.userName ?? User.company.name),
                     create_simple_text(c.userName ?? User.company.name, "var(--small-size)", "var(--dark-color)", "start", "500"),
                     create_simple_text(`${label(i)} · ${c.role || "Propriétaire"}`, "var(--small-size)", "var(--text-color)", "start", ""),
                     "",
-                    create_simple_text("25 000 XOF", "var(--small-size)", "var(--primary-color)", "end", "600")
+                    create_simple_text(`${format_number(amounts[i])} XOF`, "var(--small-size)", "var(--primary-color)", "end", "600")
                 )).join("")}
             </div>
         `;
 
+        const html = `
+            ${create_listTitle(
+                stack,
+                create_simple_text(connected.userName ?? User.company.name, "var(--normal-size)", "var(--dark-color)", "start", "600"),
+                create_simple_text(label(cashiers.indexOf(connected)), "var(--small-size)", "var(--text-color)", "start", "")
+            )}
+            ${popover}
+        `;
+
+        if(reload){
+            document.querySelector(".caissier-block").innerHTML = html;
+        }
+
         return `
             <div class="caissier-block">
-                ${create_listTitle(
-                    stack,
-                    create_simple_text(connected.userName ?? User.company.name, "var(--normal-size)", "var(--dark-color)", "start", "600"),
-                    create_simple_text(label(cashiers.indexOf(connected)), "var(--small-size)", "var(--text-color)", "start", "")
-                )}
-                ${popover}
+                ${html}
             </div>
         `;
+
+
     }
 
 }

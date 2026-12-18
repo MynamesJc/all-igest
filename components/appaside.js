@@ -8,12 +8,12 @@ import { SitePopup } from "./site-popup.js";
 
 const aside_options = [
     { icon: get_icon("pos"),    name: "I-Pos", hasoption : true,  render :  IposUI.build_iposContent, options : () => IposUI.build_iposOptions() },
-    { icon: get_icon("point"),  name: "I-Point", hasoption : true,  render : () => IpointUI.build_ipointContent , options : () => IpointUI.build_ipointOptions() },
+    { icon: get_icon("point"),  name: "I-Point", hasoption : true,  render : IpointUI.build_ipointContent , options : () => IpointUI.build_ipointOptions() },
     { icon: get_icon("member"), name: "I-Member", hasoption : true, render : ImemberUI.build_imemberContent, options : () =>  ImemberUI.build_imemberOptions() },
 ];
 
 
-let active_option = aside_options[0].name;
+let active_option = aside_options[1].name;
 
 export async function build_app_aside() {
     const aside = document.getElementById("layout-aside");

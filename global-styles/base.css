@@ -20,7 +20,7 @@ body{
     justify-content: start;
     align-items: center;
     overflow-x: hidden;
-    background: #ffff;
+    background: var(--light-color);
     z-index: 2;
     line-height: 1.2rem;
     margin: 0;
@@ -68,6 +68,20 @@ main{
 
 .gap-03{
     gap: 0.3rem !important;
+}
+
+.text-underlined{
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+}
+
+.primary-color{
+    color: var(--primary-color);
+}
+
+.gap-05{
+    gap: 0.5rem !important;
 }
 
 .profile{
@@ -136,7 +150,21 @@ main{
     gap: 1rem;
 }
 
+.jce{
+    justify-content: end;
+}
 
+.aic{
+    align-items: center;
+}
+
+.aie{
+    align-items: end;
+}
+
+.w-100{
+    width: 100%;
+}
 
 .scrollable-content{
     flex: 1;
@@ -214,6 +242,15 @@ main{
     align-items: stretch;
     gap: 1rem;
     flex-shrink: 0;
+}
+
+.head-left,
+.head-right {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
 }
 
 .body-content{

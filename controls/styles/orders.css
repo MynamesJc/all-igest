@@ -26,12 +26,13 @@
     backdrop-filter: none;
 }
 
-.oders-view .list-title:nth-child(2n){
-    flex: 0;
+.oders-view .body-content-body > .list-title {
+    flex: 0 0 auto;
     min-height: max-content;
+    padding: .5rem 0;
 }
 
-.oders-view .list-title:nth-child(2n) .icon-button{
+.oders-view .body-content-body > .list-title .icon-button{
     flex-shrink: 0;
     width: 2rem !important;
     height: 2rem !important;
@@ -64,6 +65,7 @@
 .order-items th:nth-child(2){ width: 25%; }
 .order-items th:nth-child(3){ width: 25%; }
 .order-items th:nth-child(4){ width: 35%; }
+
 
 .order-items th:nth-child(2n){
     text-align: center;
@@ -179,6 +181,10 @@
 .orders-table th:nth-child(4){ width: 14%; }
 .orders-table th:nth-child(5){ width: 20%; }
 .orders-table th:nth-child(6){ width: 12%; }
+.orders-table th:nth-child(7){ width: 22%; }
+.orders-table.ended { table-layout: auto; }
+.orders-table.ended th,
+.orders-table.ended td { width: auto; }
 .orders-table{ table-layout: fixed; min-width: 760px; }
 
 .order-list-view{
@@ -204,3 +210,7 @@
     background: var(--surface-hover);
     color: var(--text-color);
 }
+
+.method.cash    { color: var(--succes-color); font-weight: 500; }
+.method.deposit { color: var(--warning-color); font-weight: 500; }
+.status-badge.ended { background: var(--surface-bg); color: var(--text-color); }

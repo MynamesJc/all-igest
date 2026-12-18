@@ -4,6 +4,7 @@ ini_set('display_errors', 0);
 error_reporting(E_ALL);
 require 'db.php';
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/utilities.php';
 
 $data   = !empty($_POST) ? $_POST : (json_decode(file_get_contents('php://input'), true) ?? []);
 $action = $data['action'] ?? null;
@@ -15,32 +16,6 @@ if (!$action) {
 
 $imageDir = __DIR__ . '/../../assets/uploads/sites/';
 $imageWeb = '/all-Igest/assets/uploads/sites/';
-
-
-function upload_image($dir, $web) {
-    if (empty($_FILES['imageSite']) || $_FILES['imageSite']['error'] !== UPLOAD_ERR_OK) return null;
-
-    $file  = $_FILES['imageSite'];
-    $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    $mime  = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-
-    if (!isset($types[$mime]))        throw new Exception('Image invalide (jpg, png ou webp)');
-    if ($file['size'] > 2*1024*1024)  throw new Exception('Image trop lourde (2 Mo max)');
-    if (!is_dir($dir)) mkdir($dir, 0755, true);
-
-    $filename = bin2hex(random_bytes(12)) . '.' . $types[$mime];
-    if (!move_uploaded_file($file['tmp_name'], $dir . $filename)) throw new Exception("Échec d'enregistrement de l'image");
-
-    return $web . $filename;
-}
-
-
-function uuid() {
-    $d = random_bytes(16);
-    $d[6] = chr(ord($d[6]) & 0x0f | 0x40);
-    $d[8] = chr(ord($d[8]) & 0x3f | 0x80);
-    return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($d), 4));
-}
 
 
 try {

@@ -1,0 +1,17 @@
+
+
+.inventories{
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+    min-height: 0;
+    justify-content: flex-start;
+}
+
+.inventories-body{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 1rem;
+}

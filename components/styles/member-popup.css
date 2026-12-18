@@ -36,7 +36,14 @@
     overflow-y: auto;
 }
 .popup-footer{ display: flex; flex-direction: column; gap: 1rem; flex-shrink: 0; }
-.popup-actions{ display: flex; gap: 1rem; }
+.popup-actions{
+    margin-top: auto; 
+    display: flex; 
+    gap: 1rem; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 0;
+}
 .popup-actions .simple-button{ flex: 1; }
 
 

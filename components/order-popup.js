@@ -1,11 +1,18 @@
 
 import { Orders } from "../controls/orders.js";
 import { Payments } from "../controls/payments.js";
+import { User } from "../controls/users.js";
 import { Validator } from "../controls/validators.js";
 
 export class OrderPopup{
 
     static showReceiptCmd(tables = [], typeReceipt = "paid", defaultCmd = "") {
+
+        console.log("tables cmd", tables);
+
+        const allCmd = tables.filter(o =>
+                (o.state.toLowerCase() === 'ended' && o.paymentState === 'partial' && o.delivredState === 1) ||( o.state.toLowerCase() === 'live' && o.paymentState === 'unpaid')
+            );
 
         const fmt = n => (n ?? 0).toLocaleString("fr-FR");
         const typesReceipt = [["paid", "Totalité"], ["partial", "Partiel"]];
@@ -21,13 +28,13 @@ export class OrderPopup{
         let ov;
         const close = () => ov.close();
 
-        const current = () => tables.find(t => t.cmdId === data.cmdId);
+        const current = () => allCmd.find(t => t.cmdId === data.cmdId);
+     
         const rest = () => {
             const t = current();
             return t ? Math.max(0, (t.amount ?? 0) - (t.amountPaid ?? 0)) : 0;
         };
 
-        // met à jour le champ montant et le "reste à payer"
         const refresh = () => {
             const input = ov.querySelector(".cash-amount input");
             const full = data.typeReceipt === "paid";
@@ -80,7 +87,11 @@ export class OrderPopup{
             if (o.status === "error") return n.error("Échec", o.message);
 
             n.success("Encaissé", `${fmt(amount)} XOF encaissés sur la commande N° ${data.cmdId}.`);
-            await Orders.createOrderListView(true);
+            await Orders.createOrderListView(true, "ended");
+            await Orders.createOrderDashkit(true);
+            await Payments.build_soldeCaisse(true);
+            await User.build_ownerCashierList(true);
+            Orders.selectOrder(data.cmdId);
             close();
         };
 
@@ -100,7 +111,7 @@ export class OrderPopup{
                 <div class="popup-body cash-body">
                     ${create_field("Sélectionner une table",
                         create_select_input("Aucune table sélectionnée",
-                            tables.map(t => [t.cmdId, `CMD N° ${t.cmdId}`]), onTable, data.cmdId))}
+                            allCmd.map(t => [t.cmdId, `CMD N° ${t.cmdId}`]), onTable, data.cmdId))}
 
                     ${create_field("Sélectionner le type d'encaissement",
                         create_select_input("Aucun type sélectionné", typesReceipt, onType, data.typeReceipt))}
@@ -108,8 +119,9 @@ export class OrderPopup{
                     ${create_field("Mode de paiement",
                         create_select_input("Aucun mode sélectionné", methods, onMethod, data.paymentMethod))}
 
+                    
                     ${create_field("Montant",
-                        `<div class="cash-amount">
+                        `<div class="cash-amount dflex-start-1">
                             ${create_default_input("0", onAmount, "number", "", "")}
                             <span>XOF</span>
                         </div>`)}

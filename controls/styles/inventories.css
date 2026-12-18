@@ -1,0 +1,151 @@
+.inventory-top {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.inventory-top .head-content {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.inventory-top .head-left {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.inventory-top .head-right {
+    flex: 0 0 auto;
+    width: max-content;
+}
+
+.inventory-range {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.inventory-range .icon-text-button {
+    width: max-content;
+}
+
+.inventory-status {
+    justify-content: flex-end;
+    align-items: center;
+}
+
+
+
+
+/* Table */
+
+.inventory-table {
+    width: 100%;
+    overflow: auto;
+    padding: 0;
+}
+
+.relative-content{
+    width: 40px;
+    height: 40px;
+    border-radius: var(--border-radius-small);
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.relative-content .inventory-img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+}
+
+.relative-content .icon-button{
+    position: absolute;
+    visibility: hidden;
+}
+
+.relative-content:hover .icon-button{
+    visibility: visible;
+}
+
+.entry-state {
+    display: inline-block;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--border-radius-small);
+    background: var(--surface-bg);
+    font-size: var(--small-size);
+    font-weight: 600;
+}
+
+.entry-state.delivered { color: var(--succes-color); }
+.entry-state.pending   { color: var(--dark-color); }
+
+.verif-input {
+    width: auto;
+    padding: 0.3rem 0.5rem;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: var(--dark-color);
+}
+
+.inventory-grid th:nth-child(12),
+.inventory-grid tbody td:nth-child(12)
+{
+     width: 50px; 
+}
+
+.verif-input:focus {
+    border-bottom-color: var(--primary-color);
+}
+
+.inventory-foot {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 .5rem;
+}
+
+.inventory-total {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.inventory-foot .simple-button{
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--border-radius-small);
+}
+
+/* Receipts footer */
+
+.inventory-total .default-input {
+    width: 100px;
+    padding: 0.3rem 0.5rem;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: var(--dark-color);
+}
+
+.inventory-total .default-input:focus {
+    border-bottom-color: var(--primary-color);
+}
+
+/* Inventory details */
+
+.section .title{
+    color: var(--light-color);
+}
+
+.section .title .text{
+    text-decoration: underline 1px ;
+    text-underline-offset: 3px;
+}
+

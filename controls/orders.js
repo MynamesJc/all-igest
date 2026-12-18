@@ -54,12 +54,14 @@ export class Orders {
         return r.orders ?? [];
     }
 
+
     static async getOrdersByCmdId(cmdId){
         const r = await ordersService.getOrdersByCmdId(cmdId);
 
         if (r.status !== "success") return [];
         return r.orders ?? [];
     }
+
 
     static async deliverOrders(){
         const user = LocalStorage.connectedUser;
@@ -76,19 +78,87 @@ export class Orders {
         );
     }
 
+
     static async receiptCmd(cmdId) {
         return ordersService.receiptCmd(cmdId);
     }
-
-    // Some UI Fonctions
     
 
+    static async getOrdersCount(dateFrom = null, dateTo = null){
+        const from = dateFrom || date_iso(new Date()); 
+        const to   = dateTo || null;                   
 
-    static async createOrderListView(reload = false) {
+        const company = LocalStorage.company;
+        const r = await ordersService.getOrdersCount(company?.entrepId, Sites.selectedSiteId, from, to);
+
+        if (r.status !== "success") return 0;
+        return r.total;
+    }
+
+    // Some UI Fonctions
+    static async createOrderDashkit(reload = false) {
+        const ordersTotal = format_number(await Orders.getOrdersCount());
+        const restTopay   = format_number(await Payments.getRestToPay());
+        const cashed      = format_number(await Payments.getCashedAmount());
+
+        const card = (icon, label, value, color, bg, iconBg) => create_simpleCard(
+            create_listTitle(
+                create_icon(icon, iconBg, `var(--light-color)`),
+                create_simple_text(label, "var(--small-size)", "var(--text-light)", "start", "500"),
+                create_simple_text(value, "var(--normal-size)", color, "start", "600")
+            ),
+            { style: `background : ${bg};` }
+        );
+
+        const html =  `
+            ${card("listview", "Commandes du jour", ordersTotal,  "var(--primary-color)", "var(--light-color)", "var(--primary-color)")}
+            ${card("partial-pay", "À encaisser", `${restTopay} XOF`, "var(--warning-color)",  "var(--light-color)", "var(--warning-color)")}
+            ${card("collected", "Encaissées", `${cashed} XOF`,  "var(--succes-color)", "var(--light-color)", "var(--succes-color)")}
+        `;
+
+        if (reload) {
+            document.querySelector(".ipos-dashkit").innerHTML = html;
+            return;
+        }
+
+        return html;
+    }
+
+
+    static async createOrderListView(reload = false, statut = "live") {
         const items = [["live", "En cours"], ["ended", "Historique"]];
         Orders.orders = await Orders.getOrdersList();
 
-        const state = { status: "live", search: "" };
+        console.log("orders", Orders.orders )
+
+        const state = { status: statut , search: "" };
+        const fmt = n => `${(n ?? 0).toLocaleString("fr-FR")} XOF`;
+
+        const columns = {
+            live: [
+                { key: "cmdId",      label: "N° CMD" },
+                { key: "clientName", label: "Client", render: o => o.clientName || "—" },
+                { key: "orderDate",  label: "Date heure", render: o => formatDate(o.orderDate, true) },
+                { key: "state",      label: "Statut", render: () => `<span class="status-badge live">En cours</span>` },
+                { key: "amount",     label: "Montant", align: "right", render: o => fmt(o.amount) },
+                { key: "actions",    label: "Actions", render: () => create_icon_button(get_icon("more-horizontal", 18)) },
+            ],
+            ended: [
+                { key: "cmdId",      label: "N° CMD" },
+                { key: "clientName", label: "Client", render: o => o.clientName || "—" },
+                { key: "paidAt",     label: "Date heure", render: o => formatDate(o.paidAt || o.orderDate, true) },
+                { key: "state",      label: "Statut", render: o => {
+                    const partial = Number(o.amountPaid) < Number(o.amount);
+                    return `<span class="status-badge ended">${partial ? "Partiel" : "Encaissée"}</span>`;
+                } },
+                { key: "amount",     label: "Montant", align: "right", render: o => fmt(o.amount) },
+                { key: "amountPaid", label: "Encaissé", align: "right", render: o => fmt(o.amountPaid) },
+                { key: "restToPay", label: "Reste à payer", align: "right", render: o => fmt(o.amount - o.amountPaid) },
+                { key: "paymentMethod", label: "M. paiement", align : "right", render: o => o.paymentMethod === "deposit"
+                    ? `<span class="method deposit">Transaction</span>`
+                    : `<span class="method cash">Espèces</span>` },
+            ]
+        };
 
         const renderOrders = () => {
             const q = state.search.trim().toLowerCase();
@@ -100,32 +170,17 @@ export class Orders {
             const container = document.querySelector(".order-list-view");
             if (!container) return;
 
-            container.innerHTML = create_table(
-                [
-                    { key: "cmdId",      label: "N° CMD" },
-                    { key: "clientName", label: "Client", render: o => o.clientName || "—" },
-                    { key: "orderDate",  label: "Date heure", render: o => formatDate(o.orderDate, true) },
-                    { key: "state",      label: "Statut", render: o => {
-                        const live = o.state === "Live";
-                        return `<span class="status-badge ${live ? "live" : "ended"}">${live ? "En cours" : "Terminée"}</span>`;
-                    } },
-                    { key: "amount",     label: "Montant", align: "right", render: o => `${(o.amount ?? 0).toLocaleString("fr-FR")} XOF` },
-                    { key: "actions",    label: "Actions", render: () => create_icon_button(get_icon("more-horizontal", 18)) },
-                ],
-                list,
-                {
-                    className: "orders-table",
-                    rowId: "cmdId",
-                    onRowClick: async (o) => {await Orders.generateOrderView(o)},
-                    empty: create_default_content(get_icon("search", 40), "Aucune commande", "Aucune commande ne correspond.")
-                }
-            );
+            container.innerHTML = create_table(columns[state.status], list, {
+                className: `orders-table ${state.status}`,
+                onRowClick: async (o) => { await Orders.generateOrderView(o); },
+                empty: create_default_content(get_icon("search", 40), "Aucune commande", "Aucune commande ne correspond.")
+            });
         };
 
         const html = `
             <div class="head-content">
                 <div class="head-left">
-                    ${create_scrollable_nav_button(items, (v) => { state.status = v; renderOrders(); })}
+                    ${create_scrollable_nav_button(items, (v) => { state.status = v; renderOrders(); }, state.status)}
                 </div>
                 <div class="head-right">
                     ${create_simple_input("Rechercher une commande", "", (v) => { state.search = v; renderOrders(); })}
@@ -141,25 +196,6 @@ export class Orders {
 
         setTimeout(renderOrders, 0);
         return html;
-    }
-
-
-    static async createOrderDashkit() {
-
-        const card = (icon, label, value, color, bg, iconBg) => create_simpleCard(
-            create_listTitle(
-                create_icon(icon, iconBg, `var(--light-color)`),
-                create_simple_text(label, "var(--small-size)", "var(--text-light)", "start", "500"),
-                create_simple_text(value, "var(--normal-size)", color, "start", "600")
-            ),
-            { style: `background : ${bg};` }
-        );
-
-        return `
-            ${card("listview", "Commandes du jour", "18",  "var(--primary-color)", "var(--light-color)", "var(--primary-color)")}
-            ${card("partial-pay", "A encaisser", "98 400 XOF", "var(--warning-color)",  "var(--light-color)", "var(--warning-color)")}
-            ${card("collected", "Encaissées", "148 900 XOF",  "var(--succes-color)", "var(--light-color)", "var(--succes-color)")}
-        `;
     }
 
     
@@ -290,14 +326,19 @@ export class Orders {
         const hasDelivred = orders.some(i => i.delivred);
         const hasPending  = orders.some(i => !i.delivred);
 
+        const currentOrder = Orders.orders.find(o => o.cmdId === Orders.currentCmdId);
+        const live = currentOrder.state.toLowerCase() === 'live';
+
         const title = (t) => create_simple_text(t, "var(--normal-size)", "var(--primary-color)", "start", "600");
 
         return `
             ${hasDelivred ? `${title("Livrées")}${Orders.generateOrderItems(true, false)}` : ""}
-            ${title("En attentes (Nouvelles) ")}
-            ${hasPending
-                ? Orders.generateOrderItems(false, false)
-                : create_default_content("", "Rien à livrer", "Ajoutez des produits avec le bouton +.")}
+            ${live ? title("En attentes (Nouvelles) ") : ""}
+            ${live
+                ? (hasPending
+                    ? Orders.generateOrderItems(false, false)
+                    : create_default_content("", "Rien à livrer", "Ajoutez des produits avec le bouton +."))
+                : ""}
         `;
     }
 
@@ -348,21 +389,6 @@ export class Orders {
         Orders.refreshItems();
     }
 
-
-    static async deliverItems(btn) {
-        console.log("Current Order",JSON.parse(JSON.stringify(Orders.currentOrder)));
-        set_button_simulating(btn, true);
-
-        const r = await Orders.deliverOrders();
-        if (r.status === "error") return set_button_simulating(btn, false);
-
-        const a = await Payments.modifyPayment(Orders.currentCmdId, Orders.currentOrder.total);
-        if (a.status !== "success") return set_button_simulating(btn, false);
-
-        await Orders.createOrderListView(true);   
-        Orders.selectOrder();                     
-    }
-
     
     static async generateOrderView(order) {
         const rows = await Orders.getOrdersByCmdId(order.cmdId);
@@ -382,13 +408,13 @@ export class Orders {
         };
         Orders.currentCmdId = order.cmdId;
         
-        const liveOrders = Orders.orders.filter(o =>
-                o.state.toLowerCase() === 'live'
+    
+        const delivredOrders = Orders.currentOrder.orders.filter(o =>
+                o.delivred === true
             );
 
-        console.log("Orders lives", Orders.orders);
 
-        const live = order.state === "Live";
+        const live = order.state === "live";
 
         const rightcontent = `
             <div class="oders-view an-order">
@@ -406,10 +432,16 @@ export class Orders {
                                 </div>
                                 ${create_icon_button(
                                     get_icon("more-vertical", 18), "", "", 
-                                    (e, btn) => {
+                                    (e, btn) => { live ? 
                                         show_dropdown(btn, [
                                             { icon: "edit", text: "Modifier", onclick: (e, btn) => {Orders.deliverItems(btn)} },
-                                            { icon: "wallet",     text: "Encaisser",   onclick: () => {OrderPopup.showReceiptCmd(liveOrders, 'paid', order.cmdId)} },
+                                            { icon: "wallet",     text: "Encaisser",   onclick: () => {OrderPopup.showReceiptCmd(Orders.orders, 'paid', order.cmdId)} } ,
+                                            { icon: "printer",   text: "Imprimer la facture",     onclick: () => { ReceiptPopup.showReceipt(order, delivredOrders)}},
+                                            { icon: "close",      text: "Quitter",       onclick: () => clear_right_content() },
+                                            { icon: "trash",     text: "Supprimer",      onclick: () => console.log("Delete order"), color: "#e5484d" },
+                                        ]) 
+                                        :
+                                        show_dropdown(btn, [
                                             { icon: "printer",   text: "Imprimer la facture",     onclick: () => { ReceiptPopup.showReceipt(order, Orders.currentOrder.orders)}},
                                             { icon: "close",      text: "Quitter",       onclick: () => clear_right_content() },
                                             { icon: "trash",     text: "Supprimer",      onclick: () => console.log("Delete order"), color: "#e5484d" },
@@ -422,13 +454,13 @@ export class Orders {
                     )}
                 </div>
                 <div class="body-content-body scrollable-content" >
-                    ${create_field("Nom du client", create_default_input(order.clientName ?? "", (v) => { Orders.currentOrder.name = v; }, "text", ""))}
+                    ${ live ? create_field("Nom du client", create_default_input(order.clientName ?? "", (v) => { Orders.currentOrder.name = v; }, "text", "")) : ""}
                     ${create_listTitle(
                         "",
                         `${create_simple_text("Commandes", "var(--normal-size)", "var(--primary-color)", "start", "600")} <span class="cmd-counter"></span>`,
                         "",
                         "",
-                        create_icon_button(get_icon("add", 15), "var(--light-color)", "var(--primary-color)", () => Orders.openProductList())
+                        live ? create_icon_button(get_icon("add", 15), "var(--light-color)", "var(--primary-color)", () => Orders.openProductList()) : ""
                     )}
                     <div class="order-items-container">${Orders.generateOrderSections()}</div>
                 </div>
@@ -524,6 +556,7 @@ export class Orders {
         }
 
         open_right_content();
+
         
     }
 
@@ -567,7 +600,24 @@ export class Orders {
         clear_right_content();
 
         await Orders.createOrderListView(true);
+        await Orders.createOrderDashkit(true);
         return n.success("Succès", "Commande crée avec succès");
+    }
+
+
+    static async deliverItems(btn) {
+        console.log("Current Order",JSON.parse(JSON.stringify(Orders.currentOrder)));
+        set_button_simulating(btn, true);
+
+        const r = await Orders.deliverOrders();
+        if (r.status === "error") return set_button_simulating(btn, false);
+
+        const a = await Payments.modifyPayment(Orders.currentCmdId, Orders.currentOrder.total);
+        if (a.status !== "success") return set_button_simulating(btn, false);
+
+        await Orders.createOrderListView(true);
+        await Orders.createOrderDashkit(true);   
+        Orders.selectOrder();                     
     }
 
 }

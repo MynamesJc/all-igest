@@ -50,8 +50,10 @@ export class MemberPopup {
                 n.success(editing ? "Membre modifié" : "Membre créé",
                         editing ? `${data.name} a bien été mis à jour.` : `${data.name} a bien été ajouté.`);
 
+                
                 await User.loadOwnerMembers();
-                ImemberUI.renderMemberList();
+                ImemberUI.createMemberListView(true);
+                User.createUserDashkit(true);
 
                 if (editing) {
                     const updated = User.ownerMembers.find(m => m.userId === member.userId);
@@ -131,7 +133,9 @@ export class MemberPopup {
             n.success("Membre supprimé", `${member.userName} a bien été retiré.`);
 
             await User.loadOwnerMembers();
-            ImemberUI.renderMemberList();
+            ImemberUI.createMemberListView(true);
+            User.createUserDashkit(true);
+
 
            
         } catch (err) {
@@ -183,7 +187,7 @@ export class MemberPopup {
                 n.success("Membre affecté", `${memberAssigned.userName} est bien affecté(e) au site ${siteAssigned.siteName}`);
 
                 await User.loadOwnerMembers();        
-                ImemberUI.renderMemberList();
+                ImemberUI.createMemberListView(true);
 
                 const updated = User.ownerMembers.find(m => m.userId === data.userId);
                 if (updated) ImemberUI.selectMember(updated); 

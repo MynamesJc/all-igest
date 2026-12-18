@@ -140,3 +140,7 @@ function formatDate(value, withTime = false){
         ? { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }
         : { day: "2-digit", month: "2-digit", year: "numeric" });
 }
+
+const format_datetime = (d) => new Date(d.replace(" ", "T")).toLocaleString("fr-FR", {
+    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+});

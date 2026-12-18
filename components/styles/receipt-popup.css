@@ -124,24 +124,35 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    line-height: 2;
+    line-height: 1;
     color: var(--receipt-brand);
 }
 
-.receipt-brand span {
-    font-family: "Yellowtail", cursive;
-    font-size: 2.2rem;
-    transform: rotate(-3deg);
+.brand-arc {
+    width: 100%;
+    max-width: 260px;
+    height: auto;
+    overflow: visible;
 }
 
+.brand-arc text {
+    fill: currentColor;
+    font-family: "Yellowtail", cursive;
+    font-size: 52px;
+    letter-spacing: 2px;
+}
+
+
 .receipt-brand small {
-    margin-top: 0.15rem;
-    font-family: var(--font-family);
-    font-size: 0.75rem;
+    margin-top: -0.4rem;
+    font-size: 0.55rem;
     font-weight: 600;
     letter-spacing: 0.3em;
     text-indent: 0.3em;
+    font-family: var(--font-family);
+    font-size: 0.75rem;
 }
+
 
 /* Date */
 .receipt-date {

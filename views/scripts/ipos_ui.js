@@ -1,4 +1,5 @@
 import { create_leftContent } from "../../components/leftcontent.js";
+import { OrderPopup } from "../../components/order-popup.js";
 import { create_rightContent } from "../../components/rightcontent.js";
 
 import { Orders } from "../../controls/orders.js";
@@ -33,7 +34,7 @@ export class IposUI{
                     <div class="ipos-header-right">
                         ${await  User.build_ownerCashierList()}
                         <span class="ipos-divider"></span>
-                        ${Payments.build_soldeCaisse()}
+                        ${await Payments.build_soldeCaisse()}
                     </div>
                 </div>
                 <div class="ipos-dashkit">
@@ -61,7 +62,7 @@ export class IposUI{
     static build_iposOptions() {
         const container = document.getElementById("layout-right");
         container.innerHTML = `
-            ${create_icon_button(get_icon("partial-pay"), "var(--text-light)", "", () => console.log('Encaissement parielle') )}
+            ${create_icon_button(get_icon("partial-pay"), "var(--text-light)", "", () =>  {OrderPopup.showReceiptCmd(Orders.orders, 'partial')})}
 
             ${create_icon_button(get_icon("add"), "var(--text-light)", "", async ()  => Orders.createNewOrder())}
         `;
