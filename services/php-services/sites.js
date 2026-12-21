@@ -37,7 +37,16 @@ const toFormData = (action, site) => {
     const fd = new FormData();
     fd.append("action", action);
     Object.entries(site).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) fd.append(key, value);
+        if (value === null || value === undefined) return;
+        if (value instanceof FileList) {
+            if (value[0]) fd.append("image", value[0]);
+            return;
+        }
+        if (value instanceof File) {
+            fd.append("image", value);
+            return;
+        }
+        fd.append(key, value);
     });
     return fd;
 };

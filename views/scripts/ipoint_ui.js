@@ -4,6 +4,7 @@ import { EntryPopup } from "../../components/entry-popup.js";
 import { ProductPopup } from "../../components/product-popup.js";
 import { EventPopup } from "../../components/event-popup.js";
 import { Event } from "../../controls/events.js";
+import { Activities } from "../../controls/activities.js";
 
 
 export class IpointUI{
@@ -24,6 +25,7 @@ export class IpointUI{
                 <div class="inventories-body">
                   ${await Inventories.build_inventory()}
                   ${await Event.buildEvent()}
+                  ${await Activities.buildIpointActivities()}
                   ${await Inventories.build_inventory_datails()}
                   
                 </div>

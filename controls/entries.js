@@ -3,6 +3,7 @@ import { User } from "./users.js";
 import { Sites } from "./sites.js";
 import { entriesService } from "../services/php-services/entries.js";
 import { Inventories } from "./inventories.js";
+import { AppDate } from "./app-date.js";
 
 const context = () => ({
     userId:   User.userConnected?.userId,
@@ -24,15 +25,23 @@ export class Entry {
         return entriesService.remove({ ...context(), entryId });
     }
 
-    static async getEntryByProductId(productId) {
-        const { from, to } = Inventories.range;
+    static async getEntryByProductId(productId, from = AppDate.from, to = AppDate.to, deliveredState = null) {
         const r = await entriesService.getByProduct({
             ...context(),
             productId,
-            from,
-            to
+            dateFrom: from,
+            dateTo: to,
+            deliveredState
         });
-        console.log("entry got", r.entry);
         return r.entry ?? null;
     }
+
+    static async deliver(entryId) {
+        return entriesService.deliver({ ...context(), entryId });
+    }
+
+    static async undeliver(entryId) {
+        return entriesService.undeliver({ ...context(), entryId });
+    }
+
 }

@@ -98,15 +98,16 @@ document.addEventListener("paste", (e) => {
 
 
 
-function create_simple_input(hint_text = "Rechercher", background = "", listener = () => {}, icon = "search") {
+function create_simple_input(hint_text = "Rechercher", background = "", listener = () => {}, icon = "search", value = "", type = "text") {
     const id = `input-${++_input_count}`;
     _input_handlers[id] = listener;
-    const style = `background : ${background};`
+    const style = `background : ${background};`;
+    const min = type === "number" ? ` min="0"` : "";
 
     return `
-        <label class="simple-input" for="${id}" style = " ${style}">
-            ${get_icon(icon)}
-            <input type="text" id="${id}" data-input placeholder="${hint_text}" autocomplete="off">
+        <label class="simple-input" for="${id}" style=" ${style}">
+            ${icon ? get_icon(icon) : ""}
+            <input type="${type}" id="${id}" data-input${min} value="${value ?? ""}" placeholder="${hint_text}" autocomplete="off">
         </label>
     `;
 }

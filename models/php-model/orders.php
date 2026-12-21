@@ -108,6 +108,7 @@ try {
             echo json_encode(["status" => "success"]);
             break;
 
+
         case "getOrders":
             $entrepId = $data["entrepId"] ?? "";
             $siteId   = $data["siteId"] ?? "";
@@ -119,23 +120,58 @@ try {
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) throw new Exception("Date de début invalide");
             if ($to !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) throw new Exception("Date de fin invalide");
 
-            $end = date("Y-m-d", strtotime(($to ?? $from) . " +1 day"));
+            $last  = $to ?? $from;
+            $end   = date("Y-m-d", strtotime($last . " +1 day"));
+            $back  = date("Y-m-d", strtotime($from . " -2 day"));
+            $carry = $last >= date("Y-m-d") ? 1 : 0;
+
+            $start   = $from . " 00:00:00";
+            $endDt   = $end . " 00:00:00";
+            $backDt  = $back . " 00:00:00";
 
             $st = $pdo->prepare("
-                SELECT DISTINCT
-                    o.cmdId,
-                    o.clientName,
-                    o.orderDate,
-                    o.state,
-                    p.*
+                SELECT o.cmdId, MAX(o.clientName) AS clientName, MIN(o.orderDate) AS orderDate, MAX(o.state) AS state
                 FROM orders o
-                LEFT JOIN payments p ON p.cmdId = o.cmdId
                 WHERE o.entepId = ? AND o.siteId = ?
-                AND o.orderDate >= ? AND o.orderDate < ?
-                ORDER BY o.orderDate DESC");
-            $st->execute([$entrepId, $siteId, $from . " 00:00:00", $end . " 00:00:00"]);
+                AND (
+                    (o.orderDate >= ? AND o.orderDate < ?)
+                    OR (? = 1 AND o.state <> 'ended' AND o.orderDate >= ? AND o.orderDate < ?)
+                    OR o.cmdId IN (
+                        SELECT cmdId FROM payments
+                        WHERE siteId = ? AND amountPaid > 0 AND paidAt >= ? AND paidAt < ?
+                    )
+                )
+                GROUP BY o.cmdId
+                ORDER BY orderDate DESC");
+            $st->execute([$entrepId, $siteId, $start, $endDt, $carry, $backDt, $start, $siteId, $start, $endDt]);
+            $orders = $st->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode(["status" => "success", "orders" => $st->fetchAll(PDO::FETCH_ASSOC)]);
+            $byCmd = [];
+            if ($orders) {
+                $ids = array_column($orders, "cmdId");
+                $in  = implode(",", array_fill(0, count($ids), "?"));
+                $st  = $pdo->prepare("SELECT * FROM payments WHERE cmdId IN ($in) ORDER BY paidAt ASC, created_at ASC");
+                $st->execute($ids);
+                foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $byCmd[$r["cmdId"]][] = $r;
+            }
+
+            foreach ($orders as &$o) {
+                $rows   = $byCmd[$o["cmdId"]] ?? [];
+                $lines  = array_values(array_filter($rows, fn($r) => (int)($r["amountPaid"] ?? 0) > 0));
+                $amount = $rows ? (int)$rows[0]["amount"] : 0;
+                $paid   = array_sum(array_map(fn($r) => (int)$r["amountPaid"], $lines));
+
+                $o["amount"]         = $amount;
+                $o["amountPaid"]     = $paid;
+                $o["paymentState"]   = $amount > 0 && $paid >= $amount ? "paid" : ($paid > 0 ? "partial" : "unpaid");
+                $o["paidAt"]         = $lines ? end($lines)["paidAt"] : null;
+                $o["paymentMethods"] = array_values(array_unique(array_column($lines, "paymentMethod")));
+                $o["payments"]       = $lines;
+                $o["carriedOver"] = $o["orderDate"] < $start;
+            }
+            unset($o);
+
+            echo json_encode(["status" => "success", "orders" => $orders]);
             break;
         
 

@@ -1,5 +1,8 @@
+import { inventoriesService } from "../services/php-services/inventories.js";
 import { productsService } from "../services/php-services/products.js";
 import { LocalStorage } from "./localstorage.js";
+import { Sites } from "./sites.js";
+import { User } from "./users.js";
 
 
 export class Products{
@@ -86,6 +89,18 @@ export class Products{
             return null;
         }
         return r.product ?? null;
+    }
+
+    static async getProductStock(productId) {
+        const today = new Date().toLocaleDateString("en-CA");
+        const r = await inventoriesService.getStockInventory(
+            User.company?.entrepId,
+            Sites.selectedSiteId,
+            "all",
+            today,
+            today
+        );
+        return (r.inventory ?? []).find(p => p.productId == productId) ?? null;
     }
 
     // Some Ui functions

@@ -1,6 +1,7 @@
 import { EntryPopup } from "../components/entry-popup.js";
 import { ProductPopup } from "../components/product-popup.js";
 import { inventoriesService } from "../services/php-services/inventories.js";
+import { AppDate } from "./app-date.js";
 import { Entry } from "./entries.js";
 import { LocalStorage } from "./localstorage.js";
 import { Products } from "./products.js";
@@ -11,7 +12,10 @@ export class Inventories {
 
     static periods = [["day", "Journalier"], ["week", "Hebdomadaire"], ["month", "Mensuel"], ["year", "Annuel"]];
     static period = "day";
-    static range = Inventories.getRange("day");
+
+    static get range() {
+        return Inventories.getRange(Inventories.period, date_parse(AppDate.iso));
+    }
     static categories = [];
     static categoryId = null;
     static status = "Non vérifié";
@@ -22,7 +26,8 @@ export class Inventories {
         events : 0,
         interval : 0,
         notice : "",
-        statut : ""
+        statut : "",
+        cashExpected : 0,
     };
 
 
@@ -35,6 +40,26 @@ export class Inventories {
         return Sites.selectedSiteId;
     }
 
+    static verifiedDraft = {};
+
+    static draftKey(productId) {
+        return `${Inventories.getDates().join("|")}|${productId}`;
+    }
+
+    static getVerified(p) {
+        return Inventories.verifiedDraft[Inventories.draftKey(p.productId)] ?? p.verifiedStock ?? "";
+    }
+
+    static setVerified(productId, v) {
+        Inventories.verifiedDraft[Inventories.draftKey(productId)] = v === "" ? "" : Math.max(0, Math.floor(Number(v) || 0));
+    }
+
+    static collectVerified() {
+        const prefix = `${Inventories.getDates().join("|")}|`;
+        return Object.entries(Inventories.verifiedDraft)
+            .filter(([k, v]) => k.startsWith(prefix) && v !== "")
+            .map(([k, v]) => ({ productId: k.slice(prefix.length), verifiedStock: v }));
+    }
 
     static async getStockInventory() {
         const { from, to } = Inventories.range;
@@ -49,10 +74,41 @@ export class Inventories {
         return r.inventory;
     }
 
-    static async getInventoryPayments(){
-        const r = await inventoriesService.getInventoryPayments(Inventories.siteId, ...getDates());
-        return r.status === "success" ? r : { cash: 0, deposit: 0, amount : 0};
-    };
+    static async appendStock(entryId){
+        const { from, to } = Inventories.range;
+
+    }
+
+    static async changeStock(p, deliver) {
+        const entry = await Entry.getEntryByProductId(p.productId, ...Inventories.getDates(), deliver ? 0 : 1);
+        if (!entry) return { status: "error", message: "Entrée introuvable" };
+
+        const r = deliver ? await Entry.deliver(entry.entryId) : await Entry.undeliver(entry.entryId);
+        if (r.status !== "success") return r;
+
+        Inventories.build_inventory(true);
+        Inventories.build_inventory_datails(true);
+        return r;
+    }
+
+    static increaseStock(p) {
+        return Inventories.changeStock(p, true);
+    }
+
+    static decreaseStock(p) {
+        return Inventories.changeStock(p, false);
+    }
+
+
+    static getDates() {
+        const { from, to } = Inventories.range;
+        return [from, to];
+    }
+
+    static async getInventoryPayments() {
+        const r = await inventoriesService.getInventoryPayments(Inventories.siteId, ...Inventories.getDates());
+        return r.status === "success" ? r : { cash: 0, deposit: 0, amount: 0 };
+    }
 
 
     // Some ui
@@ -61,7 +117,7 @@ export class Inventories {
         const y = ref.getFullYear(), m = ref.getMonth(), d = ref.getDate();
         const monday = d - ((ref.getDay() + 6) % 7);
         const ranges = {
-            day:   [new Date(y, m, d),      new Date(y, m, d + 1)],
+            day:   [new Date(y, m, d),      new Date(y, m, d)],
             week:  [new Date(y, m, monday), new Date(y, m, monday + 6)],
             month: [new Date(y, m, 1),      new Date(y, m + 1, 0)],
             year:  [new Date(y, 0, 1),      new Date(y, 11, 31)]
@@ -70,10 +126,12 @@ export class Inventories {
         return { from: date_iso(from), to: date_iso(to) };
     }
 
+
     static async loadCategories() {
         Inventories.categories = await Products.getOwnerProductsCategories() || [];
         Inventories.categoryId ||= "all";
     }
+
 
     static rangeHtml() {
         const all_categories = [{ categoryId: "all", libelle: "Tous" }, ...Inventories.categories];
@@ -109,17 +167,19 @@ export class Inventories {
         `;
     }
 
+
     static refreshRange() {
         const el = document.querySelector(".inventory-subhead");
         if (el) el.innerHTML = Inventories.rangeHtml();
     }
 
+
     static setPeriod(period) {
         Inventories.period = period;
-        Inventories.range = Inventories.getRange(period);
         Inventories.refreshRange();
         Inventories.refreshTable?.();
     }
+
 
     static setCategory(categoryId) {
         Inventories.categoryId = categoryId;
@@ -182,43 +242,66 @@ export class Inventories {
                         show_dropdown(btn, [
 
                             { icon: "info",   text: "Infos",     onclick: () => { }, },
-                            { icon: "edit",  text: "Modifier",  onclick: async () => {
-                                const entry = await Entry.getEntryByProductId(p.productId);
+                            { icon: "edit", text: "Modifier", onclick: async () => {
+                                console.log("entry on edit", ...Inventories.getDates());
+                                const entry = await Entry.getEntryByProductId(p.productId, ...Inventories.getDates());
+                                console.log("entry on edit", );
                                 if (entry) EntryPopup.showEditentry(entry);
                             }},
                             { icon: "trash", text: "Supprimer", onclick: async () => {
-                                const entry = await Entry.getEntryByProductId(p.productId);
+                                const entry = await Entry.getEntryByProductId(p.productId, ...Inventories.getDates());
+                                if (!entry) return;
                                 entry["productName"] = p.libelle;
-                                if (entry) EntryPopup.showDeleteEntry(entry);
+                                EntryPopup.showDeleteEntry(entry);
                             }, color: "var(--danger-color)" },
                         ])
                     } , false, {absolute: true, top : "-.9rem", right : "-1.7rem"})
                 } </span>`},
-            { key: "entryState",   label: "Statut. E", render: p => ({
-                delivered: `<span class="entry-state delivered">LIVRÉE</span>`,
-                pending:   `<span class="entry-state pending">N. LIVRÉE</span>`,
-                none:      "—"
+            { key: "entryState", label: "Statut. E", render: p => ({
+                delivered: create_simple_button(
+                    `<span class="entry-state delivered">LIVRÉE</span>`,
+                    "inherit",
+                    "transparent",
+                    "",
+                    async () => {
+                        const r = await Inventories.decreaseStock(p);
+                        if (r.status !== "success")  {
+                            const n = create_notify();
+                            n.success(r.message);
+                        };
+                    }
+                ),
+                pending: create_simple_button(
+                    `<span class="entry-state pending">N. LIVRÉE</span>`,
+                    "inherit",
+                    "transparent",
+                    "",
+                    async () => {
+                        const r = await Inventories.increaseStock(p);
+                        if (r.status !== "success") {
+                            const n = create_notify();
+                            n.success(r.message);
+                        };
+                    }
+                ),
+                none: "—"
             })[p.entryState] },
             { key: "totalStock", label: "Stk. total", render: p => format_number(p.totalStock) },
             { key: "finalStock", label: "Stk. final", render: p => format_number(p.finalStock) },
             { key: "prixUnit",   label: "P. unit", render: p => format_number(p.prixUnit) },
-            { key: "sales",      label: "Ventes", render: p => format_number(p.sales) },
-            { key: "amount",     label: "Montant", render: p => format_number(p.amount) },
+            { key: "sales",  label: "Ventes",  render: p => format_number(p.sales) },
+            { key: "amount", label: "Montant", render: p => format_number(p.amount) },
             { key: "verifiedStock", label: "Stk. vérif", render: p => p.closed
                 ? format_number(p.verifiedStock)
-                : `<input class="verif-input" type="number" min="0" data-product-id="${p.productId}" value="${p.verifiedStock ?? ""}">` },
+                : create_simple_input("0", "transparent", (v) => Inventories.setVerified(p.productId, v), "", Inventories.getVerified(p), "number") },
         ];
 
-        const getDates = () => {
-            const { from, to } = Inventories.range;
-            return [from, Inventories.period === "day" ? from : to];
-        };
 
-        const fetchInventory = async () => {
-            const inventory = await Inventories.getStockInventory();
-            if(inventory) console.log("inventory", inventory);
-            return inventory;
-        };
+        const fetchInventory = () => Inventories.getStockInventory();
+
+        const fetchReceipts = () => Inventories.categoryId === "all"
+            ? Inventories.getInventoryPayments()
+            : ReceiptsCategories.getReceipts(Inventories.categoryId, ...Inventories.getDates());
 
         const onInput =  (k, v) =>{
             Inventories.inventoryData[k] = v;
@@ -226,13 +309,14 @@ export class Inventories {
         }
 
         const footHtml = (cash = 0, deposit = 0, ttc = 0, editable = false) => {
-            
-            Inventories.inventoryData.total = ttc;
+            Inventories.inventoryData.total   = ttc;
+            Inventories.inventoryData.cash    = cash;
+            Inventories.inventoryData.deposit = deposit;
 
             const label = (t) => create_simple_text(t, "var(--small-size)", "var(--text-color)", "start", "");
             const value = (n) => create_simple_text(format_number(n), "var(--small-size)", "var(--dark-color)", "start", "600");
             const field = (key, n) => editable
-                ? create_default_input("0", (v) => { onInput(key,Math.max(0, Math.floor(Number(v) || 0)) )}, "number", "", n || "")
+                ? create_default_input("0", (v) => { onInput(key, Math.max(0, Math.floor(Number(v) || 0))) }, "number", "", n || "")
                 : value(n);
             const money = (title, content) => `<div class="inventory-total">${label(title)}${content}${label("XOF")}</div>`;
 
@@ -256,7 +340,7 @@ export class Inventories {
 
             const [list, receipts] = await Promise.all([
                 fetchInventory(),
-                ReceiptsCategories.getReceipts(Inventories.categoryId, ...getDates())
+                fetchReceipts()
             ]);
             if (current !== token) return;
 
@@ -266,9 +350,13 @@ export class Inventories {
                 className: "inventory-grid",
                 empty: create_default_content(get_icon("search", 40), "Aucun article", "Aucun article dans cette catégorie.")
             });
-            const editable = Inventories.period === "day" && Inventories.categoryId != "all";
 
-            foot.innerHTML = footHtml(receipts.cash, receipts.deposit, list.reduce((sum, p) => sum + p.amount, 0), editable);
+            const editable = Inventories.period === "day" && Inventories.categoryId != "all";
+            const total = list.reduce((sum, p) => sum + p.amount, 0);
+
+            Inventories.inventoryData.cashExpected = receipts.cash;
+            foot.innerHTML = footHtml(receipts.cash, receipts.deposit, total, editable);
+            Inventories.build_inventory_datails(true);
         };
 
         Inventories.refreshTable = renderTable;
@@ -291,50 +379,42 @@ export class Inventories {
     }
 
 
-    static async build_inventory_datails(reload = false){
+    static async build_inventory_datails(reload = false) {
+        const data = Inventories.inventoryData;
+        data.statut   = Inventories.status;
+        data.interval = data.total - (data.cash + data.deposit + data.events);
 
-        let data = Inventories.inventoryData;
+        const verified = data.statut === "Vérifié & Clôturé";
+        const money    = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR");
 
-        data.statut = Inventories.status
-        data.interval = data.total - (data.cash + data.deposit + data.events)
-        // data.notice = 
+        const text = (t, color = "var(--text-color)", size = "var(--small-size)", weight = "w500") =>
+            create_simple_text(t, size, color, "start", weight);
 
-        if(Inventories.categoryId == "all"){
-            
-            
-        }
-        
-        const verified = data.statut === "Vérifié & Clôturé"
-        const label = (t) => create_simple_text(t, "var(--small-size)", "var(--text-color)", "start", "w500");
-        const field_price = (title, content) => `<div class="inventory-detail-field dflex-start-1 gap-0.3">${label(title)}${content}${label("XOF")}</div>`;
-        const field = (title, content) => `<div class="inventory-detail-field dflex-start-1 gap-0.3">${label(title)}${content}</div>`;
+        const row = (title, value, unit = "") => `
+            <div class="inventory-detail-field dflex-start-1 gap-0.3">
+                ${text(title)}${value}${unit ? text(unit) : ""}
+            </div>`;
+
+        const amount = (title, n, color = "var(--dark-color)") =>
+            row(title, text(money(n), color, "0.85rem"), "XOF");
 
         const content = `
-            <span class="title ">
-                ${create_simple_text("Détails de caisse", "var(--normal-size)", "var(--primary-color)")}
-            </span>
-            <div class=" dblock-start-1 gap-05">
-                ${field_price("TOTAL VENTE : ", data.total)}
-                ${field_price("VERSEMENT : ", data.cash)}
-                ${field_price("DEPOT : ", data.deposit)}
-                ${field_price("DEPENSES & EVENEMENTS : ", data.events)}
-                ${field_price("ECART : ", create_simple_text(data.interval, "var(--small-size)", "var(--danger-color)", "start", "w500"))}
-                ${field("REMARQUE : ", "-")}
-                ${field("STATUT : ", create_simple_text(data.statut, "var(--small-size)", verified ? "var(--succes-color)" : "var(--warning-color)", "start", "600"))}
+            <span class="title">${create_simple_text("Détails de caisse", "var(--normal-size)", "var(--primary-color)")}</span>
+            <div class="dblock-start-1 gap-05">
+                ${amount("TOTAL VENTE :", data.total)}
+                ${amount("VERSEMENT :", data.cash)}
+                ${amount("DEPENSES & EVENEMENTS :", data.events, "var(--warning-color)")}
+                ${amount("DEPOT :", data.deposit)}
+                ${amount("ECART :", data.interval, data.interval === 0 ? "var(--succes-color)" : "var(--danger-color)")}
             </div>
         `;
 
-        const html = `
-            <div class="section inventory-details dblock-start-1">
-                ${content}
-            </div>
-        `;
-
-        if(reload){
-            document.querySelector(".inventory-details").innerHTML = content;
+        if (reload) {
+            const el = document.querySelector(".inventory-details");
+            if (el) el.innerHTML = content;
         }
 
-        return html;
+        return `<div class="section inventory-details dblock-start-1">${content}</div>`;
     }
 
 }

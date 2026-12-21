@@ -48,7 +48,7 @@ try {
             if (!$stmt->fetchColumn()) throw new Exception('Entreprise non autorisée');
 
             $siteId   = uuid();
-            $imageUrl = upload_image($imageDir, $imageWeb);
+            $imageUrl = upload_image($imageDir, $imageWeb,  'image');
 
             $stmt = $pdo->prepare("INSERT INTO sites (siteId, name, imageSite, adresse, tel, entrepId) VALUES (?, ?, ?, ?, ?, ?)");
             $stmt->execute([$siteId, $name, $imageUrl, $data['adresse'] ?? null, $data['tel'] ?? null, $entrepId]);
@@ -71,7 +71,7 @@ try {
             $old = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$old) throw new Exception('Site introuvable');
 
-            $imageUrl = upload_image($imageDir, $imageWeb) ?? $old['imageSite'];
+            $imageUrl = upload_image($imageDir, $imageWeb,  'image') ?? $old['imageSite'];
 
             $stmt = $pdo->prepare("UPDATE sites SET name = ?, adresse = ?, tel = ?, imageSite = ? WHERE siteId = ?");
             $stmt->execute([$name, $data['adresse'] ?? null, $data['tel'] ?? null, $imageUrl, $siteId]);

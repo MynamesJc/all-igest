@@ -1,6 +1,6 @@
 
  
-function create_simple_text(texte = "", size = "", color = "", text_align = "start", font_weight = "", width = "", line_height = "") {
+function create_simple_text(texte = "", size = "", color = "", text_align = "start", font_weight = "", width = "", line_height = "", underline = false) {
     const style = [
         size        && `font-size:${size}`,
         color       && `color:${color}`,
@@ -8,6 +8,8 @@ function create_simple_text(texte = "", size = "", color = "", text_align = "sta
         font_weight && `font-weight:${font_weight}`,
         width       && `width:${width};display:inline-block`,
         line_height && `line-height:${line_height}`,
+        underline && ` text-decoration :underline 1px solid ;  text-underline-offset: 3px;`,
+        
     ].filter(Boolean).join(";");
 
     return `<span class="text" style="${style}">${texte}</span>`;

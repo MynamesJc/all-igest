@@ -5,6 +5,7 @@ import { Sites } from "../controls/sites.js";
 import { SiteUI } from "../views/scripts/site_ui.js";
 import { IpointUI } from "../views/scripts/ipoint_ui.js";
 import { SitePopup } from "./site-popup.js";
+import { AppDate } from "../controls/app-date.js";
 
 const aside_options = [
     { icon: get_icon("pos"),    name: "I-Pos", hasoption : true,  render :  IposUI.build_iposContent, options : () => IposUI.build_iposOptions() },
@@ -13,7 +14,7 @@ const aside_options = [
 ];
 
 
-let active_option = aside_options[1].name;
+let active_option = aside_options[0].name;
 
 export async function build_app_aside() {
     const aside = document.getElementById("layout-aside");
@@ -52,15 +53,20 @@ export async function build_app_aside() {
 
 }
 
-export function render_content() {
+
+
+export function render_content(reload = false) {
     const option = aside_options.find(o => o.name === active_option);
-    option.render();
-    if(option.hasoption){
-        display_layout("layout-right");
-        option.options();
-    }
-    else{
-        close_layout("layout-right");
+    option.render(reload);
+    if (!reload) {
+        if (option.hasoption) {
+            display_layout("layout-right");
+            option.options();
+        } else {
+            close_layout("layout-right");
+        }
     }
 }
+
+AppDate.onChange(() => render_content(true));
 

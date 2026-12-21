@@ -20,5 +20,7 @@ export const entriesService = {
     create:       (payload) => call({ action: "createEntry", ...payload }),
     update:       (payload) => call({ action: "updateEntry", ...payload }),
     remove:       (payload) => call({ action: "deleteEntry", ...payload }),
-    getByProduct: (payload) => call({ action: "getEntryByProductId", ...payload })
+    getByProduct: (payload) => call({ action: "getEntryByProductId", ...payload }),
+    deliver:      (payload) => call({ action: "deliverEntry", ...payload }),
+    undeliver:    (payload) => call({ action: "undeliverEntry", ...payload })
 };

@@ -1,3 +1,4 @@
+import { AppDate } from "../controls/app-date.js";
 import { LocalStorage } from "../controls/localstorage.js";
 
 export let selected_date = "" ;
@@ -23,7 +24,7 @@ export function build_owner_header() {
                     <span class="subtitle" id="site-selected-name" style = "color : var(--light-color) ;">${connectedSite?.name || "Aucun site"}</span>
                 </div>
             </div>
-            ${create_date_widget((value) => { selected_date = value; })}
+            ${create_date_widget((value) => AppDate.set(value.slice(0, 10)))}
         </div>
         
     `;

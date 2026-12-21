@@ -2,7 +2,6 @@
 import { Orders } from "../controls/orders.js";
 import { Payments } from "../controls/payments.js";
 import { User } from "../controls/users.js";
-import { Validator } from "../controls/validators.js";
 
 export class OrderPopup{
 
@@ -11,7 +10,7 @@ export class OrderPopup{
         console.log("tables cmd", tables);
 
         const allCmd = tables.filter(o =>
-                (o.state.toLowerCase() === 'ended' && o.paymentState === 'partial' && o.delivredState === 1) ||( o.state.toLowerCase() === 'live' && o.paymentState === 'unpaid')
+                (o.state.toLowerCase() === 'ended' && o.paymentState === 'partial') ||( o.state.toLowerCase() === 'live' && o.paymentState === 'unpaid')
             );
 
         const fmt = n => (n ?? 0).toLocaleString("fr-FR");
@@ -78,9 +77,9 @@ export class OrderPopup{
             const state = left > 0 ? "partial" : "paid";
             const note = `Reste à payer : ${fmt(left)} XOF`;
 
-            const [p, o] = await Promise.all([
+            const [o, p] = await Promise.all([ 
+                Orders.receiptCmd(data.cmdId),
                 Payments.receiptCmd(data.cmdId, amount, note, data.paymentMethod, state),
-                Orders.receiptCmd(data.cmdId)
             ]);
 
             if (p.status === "error") return n.error("Échec", p.message);

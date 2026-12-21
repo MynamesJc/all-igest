@@ -2,7 +2,7 @@ import { OrderPopup } from "../components/order-popup.js";
 import { ReceiptPopup } from "../components/receipt-popup.js";
 import { create_rightContent } from "../components/rightcontent.js";
 import { ordersService } from "../services/php-services/orders.js";
-import { IposUI } from "../views/scripts/ipos_ui.js";
+import { AppDate } from "./app-date.js";
 import { LocalStorage } from "./localstorage.js";
 import { Payments } from "./payments.js";
 import { Products } from "./products.js";
@@ -42,12 +42,9 @@ export class Orders {
         );
     }
 
-    static async getOrdersList(dateFrom = null, dateTo = null) {
-        const from = dateFrom || date_iso(new Date()); 
-        const to   = dateTo || null;                   
-
+    static async getOrdersList(dateFrom = AppDate.from, dateTo = AppDate.to) {
         const company = LocalStorage.company;
-        const r = await ordersService.getOrders(company?.entrepId, Sites.selectedSiteId, from, to);
+        const r = await ordersService.getOrders(company?.entrepId, Sites.selectedSiteId, dateFrom, dateTo);
 
         if (r.status !== "success") return [];
         Orders.orders = r.orders;
@@ -84,12 +81,9 @@ export class Orders {
     }
     
 
-    static async getOrdersCount(dateFrom = null, dateTo = null){
-        const from = dateFrom || date_iso(new Date()); 
-        const to   = dateTo || null;                   
-
+    static async getOrdersCount(dateFrom = AppDate.from, dateTo = AppDate.to) {
         const company = LocalStorage.company;
-        const r = await ordersService.getOrdersCount(company?.entrepId, Sites.selectedSiteId, from, to);
+        const r = await ordersService.getOrdersCount(company?.entrepId, Sites.selectedSiteId, dateFrom, dateTo);
 
         if (r.status !== "success") return 0;
         return r.total;
@@ -128,10 +122,9 @@ export class Orders {
     static async createOrderListView(reload = false, statut = "live") {
         const items = [["live", "En cours"], ["ended", "Historique"]];
         Orders.orders = await Orders.getOrdersList();
+        console.log("orders appellé",Orders.orders )
 
-        console.log("orders", Orders.orders )
-
-        const state = { status: statut , search: "" };
+        const state = { status: statut, search: "" };
         const fmt = n => `${(n ?? 0).toLocaleString("fr-FR")} XOF`;
 
         const columns = {
@@ -153,10 +146,15 @@ export class Orders {
                 } },
                 { key: "amount",     label: "Montant", align: "right", render: o => fmt(o.amount) },
                 { key: "amountPaid", label: "Encaissé", align: "right", render: o => fmt(o.amountPaid) },
-                { key: "restToPay", label: "Reste à payer", align: "right", render: o => fmt(o.amount - o.amountPaid) },
-                { key: "paymentMethod", label: "M. paiement", align : "right", render: o => o.paymentMethod === "deposit"
-                    ? `<span class="method deposit">Transaction</span>`
-                    : `<span class="method cash">Espèces</span>` },
+                { key: "restToPay",  label: "Reste à payer", align: "right", render: o => fmt(o.amount - o.amountPaid) },
+                { key: "paymentMethod", label: "M. paiement", align: "right", render: o => {
+                    const labels = {
+                        cash:    `<span class="method cash">Espèces</span>`,
+                        deposit: `<span class="method deposit">Dépot</span>`
+                    };
+                    const methods = o.paymentMethods ?? [];
+                    return methods.length ? methods.map(m => labels[m] ?? "—").join(" & ") : "—";
+                }},
             ]
         };
 
@@ -188,13 +186,15 @@ export class Orders {
             </div>
             <div class="body-content-body order-list-view"></div>`;
 
+        Orders.renderOrders = renderOrders;
+
         if (reload) {
-            document.querySelector(".ipos-body").innerHTML = html;
+            const body = document.querySelector(".ipos-body");
+            if (body) body.innerHTML = html;
             renderOrders();
             return;
         }
 
-        setTimeout(renderOrders, 0);
         return html;
     }
 
@@ -204,10 +204,30 @@ export class Orders {
         const items = [["all", "Tous"], ...categories.map(c => [c.categoryId, c.libelle])];
         const products = await Products.getOwnerProducts();
 
+        const state = { categoryId: "all", query: "" };
+
+        const normalize = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+        const renderGrid = () => {
+            const holder = document.querySelector(".product-list .body-content-body");
+            if (!holder) return;
+
+            const q = normalize(state.query);
+            const list = products.filter(p =>
+                (state.categoryId === "all" || p.categoryId == state.categoryId) &&
+                (!q || normalize(p.libelle).includes(q))
+            );
+
+            holder.innerHTML = Products.createProductGrid(list, (product) => Orders.appendItem(product));
+        };
+
         return `
             <div class="body-content product-list">
                 <div class="head-content">
-                    ${create_scrollable_nav_button(items, (value) => console.log("filtre :", value))}
+                    ${create_scrollable_nav_button(items, (value) => {
+                        state.categoryId = value;
+                        renderGrid();
+                    })}
                     ${create_icon_button(
                         get_icon("chevron down", 18),
                         "var(--dark-color)",
@@ -222,7 +242,10 @@ export class Orders {
                     )}
                 </div>
                 <div class="subhead-content">
-                    ${create_simple_input("Rechercher un produit", "", (value) => console.log("tri"))}
+                    ${create_simple_input("Rechercher un produit", "", (value) => {
+                        state.query = value;
+                        renderGrid();
+                    })}
                 </div>
                 <div class="body-content-body scrollable-content">
                     ${Products.createProductGrid(products, (product) => Orders.appendItem(product))}
@@ -356,7 +379,18 @@ export class Orders {
     }
 
 
-    static appendItem(item) {
+    static async appendItem(item) {
+        const stock = await Products.getProductStock(item.productId);
+        console.log("stokage", stock);
+        const inCart = Orders.currentOrder.orders
+            .filter(i => i.productId == item.productId && !i.delivred)
+            .reduce((sum, i) => sum + i.qty, 0);
+
+        if (!stock || stock.finalStock - inCart <= 0) {
+            create_notify().warn("Stock insuffisant", `${item.libelle} n'a plus de stock disponible aujourd'hui.`);
+            return;
+        }
+
         const found = Orders.currentOrder.orders.find(i => i.productId == item.productId && !i.delivred);
         if (found) found.qty++;
         else Orders.currentOrder.orders.push({
@@ -367,7 +401,6 @@ export class Orders {
             qty: 1,
             delivred: false,
         });
-        console.log("modified items", JSON.parse(JSON.stringify(Orders.currentOrder)))
         Orders.refreshItems();
     }
 

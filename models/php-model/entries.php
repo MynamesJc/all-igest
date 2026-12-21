@@ -89,19 +89,25 @@ try {
             $productId = $data["productId"] ?? "";
             if ($siteId === "" || $productId === "") throw new Exception("siteId ou productId manquant");
 
-            $from = $data["dateFrom"] ?? date("Y-m-d");
-            $to   = $data["dateTo"] ?? $from;
+            $from  = $data["dateFrom"] ?? date("Y-m-d");
+            $to    = $data["dateTo"] ?? $from;
+            $state = $data["deliveredState"] ?? null;
 
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) throw new Exception("Date de début invalide");
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) throw new Exception("Date de fin invalide");
 
-            $st = $pdo->prepare("
-                SELECT * FROM stock_entries
-                WHERE entrepId = ? AND siteId = ? AND productId = ?
-                AND DATE(created_at) BETWEEN ? AND ?
-                ORDER BY created_at DESC
-                LIMIT 1");
-            $st->execute([$entrepId, $siteId, $productId, $from, $to]);
+            $sql = "SELECT * FROM stock_entries
+                    WHERE entrepId = ? AND siteId = ? AND productId = ?
+                    AND DATE(COALESCE(deliveredAt, created_at)) BETWEEN ? AND ?";
+            $params = [$entrepId, $siteId, $productId, $from, $to];
+
+            if ($state !== null && $state !== "") {
+                $sql .= " AND deliveredState = ?";
+                $params[] = (int)$state;
+            }
+
+            $st = $pdo->prepare($sql . " ORDER BY COALESCE(deliveredAt, created_at) DESC LIMIT 1");
+            $st->execute($params);
             $r = $st->fetch(PDO::FETCH_ASSOC);
 
             if ($r) {
@@ -110,6 +116,41 @@ try {
             }
 
             echo json_encode(["status" => "success", "entry" => $r ?: null]);
+            break;
+
+        
+        case "deliverEntry":
+            $entryId = $data["entryId"] ?? "";
+            if ($entryId === "") throw new Exception("entryId manquant");
+
+            $st = $pdo->prepare("
+                UPDATE stock_entries
+                SET deliveredState = 1, deliveredAt = NOW()
+                WHERE entryId = ? AND entrepId = ? AND deliveredState = 0");
+            $st->execute([$entryId, $entrepId]);
+
+            if ($st->rowCount() === 0) throw new Exception("Entrée introuvable ou déjà livrée");
+
+            echo json_encode(["status" => "success"]);
+            break;
+
+
+        case "undeliverEntry":
+            $entryId = $data["entryId"] ?? "";
+            if ($entryId === "") throw new Exception("entryId manquant");
+
+            $st = $pdo->prepare("SELECT deliveredState, deliveredAt FROM stock_entries WHERE entryId = ? AND entrepId = ?");
+            $st->execute([$entryId, $entrepId]);
+            $e = $st->fetch(PDO::FETCH_ASSOC);
+
+            if (!$e) throw new Exception("Entrée introuvable");
+            if ((int)$e["deliveredState"] !== 1) throw new Exception("Entrée non livrée");
+            if (strtotime($e["deliveredAt"]) < time() - 86400) throw new Exception("Annulation impossible : livraison de plus d'un jour");
+
+            $st = $pdo->prepare("UPDATE stock_entries SET deliveredState = 0, deliveredAt = NULL WHERE entryId = ? AND entrepId = ?");
+            $st->execute([$entryId, $entrepId]);
+
+            echo json_encode(["status" => "success"]);
             break;
 
 

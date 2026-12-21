@@ -1,5 +1,6 @@
 import { EventPopup } from "../components/event-popup.js";
 import { eventsService } from "../services/php-services/events.js";
+import { AppDate } from "./app-date.js";
 import { Inventories } from "./inventories.js";
 import { Sites } from "./sites.js";
 import { User } from "./users.js";
@@ -35,8 +36,7 @@ export class Event {
         return eventsService.update({ ...context(), ...event });
     }
 
-    static async getSiteEvents() {
-        const { from, to } = Inventories.range;
+    static async getSiteEvents(from = AppDate.from, to = AppDate.to) {
 
         const r = await eventsService.getSiteEvents({
             siteId:   Sites.selectedSiteId,
@@ -93,7 +93,13 @@ export class Event {
 
             Event.events = list;
             const rows = list.map((e, i) => ({ ...e, n: String(i + 1).padStart(2, "0") }));
-            const ttc = rows.reduce((sum, e) => sum + signed(e), 0);
+            const ttc = rows
+            .filter(e => e.nature !== "entrant")
+            .reduce((sum, e) => sum + signed(e), 0);
+
+            Inventories.inventoryData.events = ttc;
+            Inventories.build_inventory_datails(true);
+            
 
             table.innerHTML = create_table(columns, rows, {
                 className: "event-grid",
@@ -116,7 +122,7 @@ export class Event {
 
         return `
             <span class="title event-title">
-                ${create_simple_text("Évènements & Dépenses", "var(--normal-size)", "var(--primary-color)")}
+                ${create_simple_text("Évènements & Dépenses", "var(--normal-size)","var(--primary-color)", "", "", "", "", true)}
             </span>
             <div class="event-table"></div>
             <div class="event-ttc dflex-start-1 w-100 jce aic">${footHtml()}</div>

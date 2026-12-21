@@ -69,10 +69,11 @@ try {
         if (count($base) === count($products)) $start = min(array_column($base, "inventoryDate"));
 
         $st = $pdo->prepare("
-            SELECT productId, DATE(created_at) AS d, SUM(quantity) AS q
+            SELECT productId, DATE(COALESCE(deliveredAt, created_at)) AS d, SUM(quantity) AS q
             FROM stock_entries
-            WHERE siteId = ? AND created_at >= ? AND created_at < ?
-            GROUP BY productId, DATE(created_at)");
+            WHERE siteId = ? AND deliveredState = 1
+            AND COALESCE(deliveredAt, created_at) >= ? AND COALESCE(deliveredAt, created_at) < ?
+            GROUP BY productId, DATE(COALESCE(deliveredAt, created_at))");
         $st->execute([$siteId, $start . " 00:00:00", $from . " 00:00:00"]);
         $movedIn = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $movedIn[$r["productId"]][$r["d"]] = (int)$r["q"];
@@ -85,6 +86,15 @@ try {
         $st->execute([$siteId, $start . " 00:00:00", $from . " 00:00:00"]);
         $movedOut = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $movedOut[$r["productId"]][$r["d"]] = (int)$r["q"];
+
+        $st = $pdo->prepare("
+            SELECT productId, DATE(created_at) AS d, nature, SUM(nombre) AS q
+            FROM events
+            WHERE siteId = ? AND type = 'evenement' AND created_at >= ? AND created_at < ?
+            GROUP BY productId, DATE(created_at), nature");
+        $st->execute([$siteId, $start . " 00:00:00", $from . " 00:00:00"]);
+        $evBefore = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $evBefore[$r["productId"]][] = $r;
 
         $st = $pdo->prepare("
             SELECT productId,
@@ -109,6 +119,17 @@ try {
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $sales[$r["productId"]] = (int)$r["q"];
 
         $st = $pdo->prepare("
+            SELECT productId,
+                SUM(CASE WHEN nature = 'entrant' THEN nombre ELSE 0 END) AS evIn,
+                SUM(CASE WHEN nature = 'sortant' THEN nombre ELSE 0 END) AS evOut
+            FROM events
+            WHERE siteId = ? AND type = 'evenement' AND created_at >= ? AND created_at < ?
+            GROUP BY productId");
+        $st->execute([$siteId, $from . " 00:00:00", $end . " 00:00:00"]);
+        $ev = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $ev[$r["productId"]] = $r;
+
+        $st = $pdo->prepare("
             SELECT productId, verifiedStock, closedState
             FROM stock_inventories
             WHERE siteId = ? AND inventoryDate = ?");
@@ -124,12 +145,31 @@ try {
 
             foreach ($movedIn[$id] ?? [] as $day => $q)  if ($baseDate === null || $day > $baseDate) $initial += $q;
             foreach ($movedOut[$id] ?? [] as $day => $q) if ($baseDate === null || $day > $baseDate) $initial -= $q;
+            foreach ($evBefore[$id] ?? [] as $r) {
+                if ($baseDate !== null && $r["d"] <= $baseDate) continue;
+                $initial += $r["nature"] === "entrant" ? (int)$r["q"] : -(int)$r["q"];
+            }
 
+            $evIn      = (int)($ev[$id]["evIn"] ?? 0);
+            $evOut     = (int)($ev[$id]["evOut"] ?? 0);
             $in        = (int)($entries[$id]["entries"] ?? 0);
             $delivered = (int)($entries[$id]["delivered"] ?? 0);
             $pending   = (int)($entries[$id]["pending"] ?? 0);
             $sold      = $sales[$id] ?? 0;
-            $total     = $initial + $delivered;
+
+            $netSales    = $sold + $evOut;
+            $stockBefore = $initial + $delivered - $netSales;
+
+            if ($evIn > 0) {
+                if ($stockBefore <= 0) {
+                    $in        += $evIn;
+                    $delivered += $evIn;
+                } else {
+                    $netSales = max(0, $netSales - $evIn);
+                }
+            }
+
+            $total = $initial + $delivered;
 
             $inventory[] = [
                 "productId"       => $id,
@@ -140,9 +180,10 @@ try {
                 "entries"         => $in,
                 "entryState"      => $pending > 0 ? "pending" : ($in > 0 ? "delivered" : "none"),
                 "totalStock"      => $total,
-                "sales"           => $sold,
-                "finalStock"      => $total - $sold,
-                "amount"          => $sold * (int)$p["prixUnit"],
+                "sales"           => $netSales,
+                "finalStock"      => $total - $netSales,
+                "amount"          => $netSales * (int)$p["prixUnit"],
+                "soldAmount"      => $sold * (int)$p["prixUnit"],
                 "verifiedStock"   => isset($photos[$id]["verifiedStock"]) ? (int)$photos[$id]["verifiedStock"] : null,
                 "closed"          => ($photos[$id]["closedState"] ?? 0) == 1
             ];
@@ -159,55 +200,37 @@ try {
             $from = $data["dateFrom"] ?? date("Y-m-d");
             $to   = $data["dateTo"] ?? $from;
 
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from))
-                throw new Exception("Date de début invalide");
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) throw new Exception("Date de début invalide");
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) throw new Exception("Date de fin invalide");
 
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to))
-                throw new Exception("Date de fin invalide");
-
-            $end = date("Y-m-d", strtotime($to . " +1 day"));
+            $start = $from . " 00:00:00";
+            $end   = date("Y-m-d", strtotime($to . " +1 day")) . " 00:00:00";
 
             $st = $pdo->prepare("
                 SELECT
-                    COALESCE(SUM(amount), 0) AS amount,
-
-                    COALESCE(SUM(
-                        CASE
-                            WHEN paymentMethod = 'cash'
-                            THEN amountPaid
-                            ELSE 0
-                        END
-                    ), 0) AS amountCash,
-
-                    COALESCE(SUM(
-                        CASE
-                            WHEN paymentMethod = 'deposit'
-                            THEN amountPaid
-                            ELSE 0
-                        END
-                    ), 0) AS amountDeposit
-
+                    COALESCE(SUM(CASE WHEN paymentMethod = 'cash'    THEN amountPaid END), 0) AS cash,
+                    COALESCE(SUM(CASE WHEN paymentMethod = 'deposit' THEN amountPaid END), 0) AS deposit
                 FROM payments
-                WHERE siteId = ?
-                AND created_at >= ?
-                AND created_at < ?
-            ");
-
-            $st->execute([
-                $siteId,
-                $from . " 00:00:00",
-                $end . " 00:00:00"
-            ]);
-
+                WHERE siteId = ? AND orderDate >= ? AND orderDate < ?");
+            $st->execute([$siteId, $start, $end]);
             $r = $st->fetch(PDO::FETCH_ASSOC);
 
-            echo json_encode([
-                "status"        => "success",
-                "amount"        => (float)$r["amount"],
-                "cash"    => (float)$r["amountCash"],
-                "deposit" => (float)$r["amountDeposit"]
-            ]);
+            $st = $pdo->prepare("
+                SELECT COALESCE(SUM(t.total), 0)
+                FROM (
+                    SELECT cmdId, MAX(amount) AS total
+                    FROM payments
+                    WHERE siteId = ? AND orderDate >= ? AND orderDate < ?
+                    GROUP BY cmdId
+                ) t");
+            $st->execute([$siteId, $start, $end]);
 
+            echo json_encode([
+                "status"  => "success",
+                "amount"  => (float)$st->fetchColumn(),
+                "cash"    => (float)$r["cash"],
+                "deposit" => (float)$r["deposit"]
+            ]);
             break;
 
 

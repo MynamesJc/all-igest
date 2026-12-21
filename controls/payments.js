@@ -2,6 +2,7 @@
 import { paymentsService } from "../services/php-services/payments.js";
 import { LocalStorage } from "./localstorage.js";
 import { Sites } from "./sites.js";
+ import { AppDate } from "../controls/app-date.js";
 
 
 export class Payments {
@@ -38,33 +39,24 @@ export class Payments {
     }
 
 
-    static async getRestToPay(dateFrom = null, dateTo = null) {
-        const from = dateFrom || date_iso(new Date());
-        const to   = dateTo || null;
-
-        const r = await paymentsService.getRestToPay(Sites.selectedSiteId, from, to);
+    static async getRestToPay(dateFrom = AppDate.from, dateTo = AppDate.to) {
+        const r = await paymentsService.getRestToPay(Sites.selectedSiteId, dateFrom, dateTo);
 
         if (r.status !== "success") return 0;
         return r.restToPay;
     }
 
 
-    static async getCashedAmount(dateFrom = null, dateTo = null) {
-        const from = dateFrom || date_iso(new Date());
-        const to   = dateTo || null;
-
-        const r = await paymentsService.getCashedAmount(Sites.selectedSiteId, from, to);
+    static async getCashedAmount(dateFrom = AppDate.from, dateTo = AppDate.to) {
+        const r = await paymentsService.getCashedAmount(Sites.selectedSiteId, dateFrom, dateTo);
 
         if (r.status !== "success") return 0;
         return r.cashed;
     }
 
 
-    static async getCashierCashed(userId, dateFrom = null, dateTo = null){
-        const from = dateFrom || date_iso(new Date());
-        const to   = dateTo || null;
-
-        const r = await paymentsService.getCashierCashed(userId, Sites.selectedSiteId, from, to);
+    static async getCashierCashed(userId, dateFrom = AppDate.from, dateTo = AppDate.to) {
+        const r = await paymentsService.getCashierCashed(userId, Sites.selectedSiteId, dateFrom, dateTo);
 
         if (r.status !== "success") return 0;
         return r.userCashed;
