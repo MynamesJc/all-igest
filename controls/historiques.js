@@ -13,7 +13,7 @@ export class Historique {
     static types = ["commande", "evenement", "regularisation", "stock", "caisse"];
 
     static who(u = User.userConnected) {
-        if (!u?.userName) return "Utilisateur";
+        if (!u?.userName) return "Owner";
         return u.role ? `${u.userName} (${u.role})` : u.userName;
     }
 
@@ -23,7 +23,7 @@ export class Historique {
 
         evenement: ({ type, nature, nombre, motif, cashier, amount }) =>
             [
-                type === "evenement" ? `Événement ${nature === "entrant" ? "entrant" : "sortant"}` : "Dépense",
+                type === "evenement" ? `Événement ${nature === "entrant" ? "entrant" : "sortant"}` : "",
                 nombre > 0 ? nombre : null,
                 motif || null,
                 `Caissier ${cashier}`,

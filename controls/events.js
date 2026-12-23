@@ -48,6 +48,8 @@ export class Event {
         return r.events ?? [];
     }
 
+    
+
     static async buildEvent(reload = false) {
         const columns = [
             { key: "n", label: "# ID" },
@@ -73,9 +75,12 @@ export class Event {
             }</span>` }
         ];
 
-        const footHtml = (ttc = 0) => `
+        const footHtml = (ttc = 0, depense = 0) => `
+            ${create_simple_text("TTC DEPENSES :", "var(--small-size)", "var(--text-color)", "end", "500")}
+            ${create_simple_text(`${format_number(depense)} XOF`, "var(--normal-size)", "var(--dark-color)", "end", "700")}
+
             ${create_simple_text("TTC EVENTS :", "var(--small-size)", "var(--text-color)", "end", "500")}
-            ${create_simple_text(`${format_number(ttc)} XOF`, "var(--normal-size)", "var(--dark-color)", "end", "700")}
+            ${create_simple_text(`${format_number(ttc - depense)} XOF`, "var(--normal-size)", "var(--dark-color)", "end", "700")}
         `;
 
         let token = 0;
@@ -94,17 +99,23 @@ export class Event {
             Event.events = list;
             const rows = list.map((e, i) => ({ ...e, n: String(i + 1).padStart(2, "0") }));
             const ttc = rows
-            .filter(e => e.nature !== "entrant")
+            .filter(e => e.nature !== "entrant" )
             .reduce((sum, e) => sum + signed(e), 0);
 
-            Inventories.inventoryData.events = ttc;
-            Inventories.build_inventory_datails(true);
+            const depense = rows
+            .filter(e => e.type == "depense")
+            .reduce((sum, e) => sum + signed(e), 0);
+
+            Inventories.inventoryData.events = ttc - depense;
+            Inventories.inventoryData.depense = depense;
+            await Inventories.build_inventory(true);
+            await Inventories.build_inventory_datails(true);
             
 
             table.innerHTML = create_table(columns, rows, {
                 className: "event-grid",
             });
-            foot.innerHTML = footHtml(ttc);
+            foot.innerHTML = footHtml(ttc,  depense);
         };
 
         Event.refreshTable = renderContent;

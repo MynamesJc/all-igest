@@ -21,7 +21,6 @@
     transform: translateY(-4px) scale(.97);
     transform-origin: top right;
     text-align: start;
-    animation: opact-appearing 0.34s forwards;
 }
 
 .dropdown .icon-text-button:hover{

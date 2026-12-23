@@ -1,4 +1,5 @@
 
+import { Historique } from "../controls/historiques.js";
 import { Orders } from "../controls/orders.js";
 import { Payments } from "../controls/payments.js";
 import { User } from "../controls/users.js";
@@ -10,8 +11,13 @@ export class OrderPopup{
         console.log("tables cmd", tables);
 
         const allCmd = tables.filter(o =>
-                (o.state.toLowerCase() === 'ended' && o.paymentState === 'partial') ||( o.state.toLowerCase() === 'live' && o.paymentState === 'unpaid')
-            );
+            (o.state.toLowerCase() === 'ended' && o.paymentState === 'partial') ||( o.state.toLowerCase() === 'live' && o.paymentState === 'unpaid')
+        );
+
+        const isEndPartialy  = (cmdId) =>{
+           return allCmd.find(o =>
+            (o.cmdId === cmdId && o.state.toLowerCase() === 'ended' && o.paymentState === 'partial'))
+        }   
 
         const fmt = n => (n ?? 0).toLocaleString("fr-FR");
         const typesReceipt = [["paid", "Totalité"], ["partial", "Partiel"]];
@@ -80,6 +86,25 @@ export class OrderPopup{
             const [o, p] = await Promise.all([ 
                 Orders.receiptCmd(data.cmdId),
                 Payments.receiptCmd(data.cmdId, amount, note, data.paymentMethod, state),
+                !isEndPartialy(data.cmdId) ? Historique.createHistorique(
+                    undefined,
+                    date_iso(new Date()),
+                    "commande",
+                    Historique.text.commande({ cmdId : data.cmdId, client: current().clientName , agent: Historique.who(), total: current().amount, paid: amount })
+                ) : "",
+                isEndPartialy(data.cmdId) 
+                ? Historique.createHistorique(
+                    undefined,
+                    current().orderDate,
+                    "regularisation",
+                    Historique.text.regularisation({
+                        orderDate: current().orderDate,
+                        cmdId: current().cmdId,
+                        paid: amount,
+                        rest: rest,
+                        total: current().amount
+                    }) + ` · par ${Historique.who()}`
+                ) : ""
             ]);
 
             if (p.status === "error") return n.error("Échec", p.message);

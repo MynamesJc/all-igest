@@ -1,6 +1,8 @@
 import { Entry } from "../controls/entries.js";
+import { Historique } from "../controls/historiques.js";
 import { Inventories } from "../controls/inventories.js";
 import { Products } from "../controls/products.js";
+import { User } from "../controls/users.js";
 import { Validator } from "../controls/validators.js";
 
 export class EntryPopup {
@@ -9,6 +11,7 @@ export class EntryPopup {
 
     static async open_entry_form(entry = null) {
         const editing = !!entry;
+        console.log("entry on update",entry);
 
         const data = editing ? {
             entryId:   entry.entryId,
@@ -21,6 +24,10 @@ export class EntryPopup {
         const products = await Products.getOwnerProducts();
         const options = products.map(p => [p.productId, p.libelle]);
         let editItem = null;
+
+        const findProduct = (productId) =>{
+            return products.find(p => p.productId === productId);
+        }
 
         const fillInputs = () => {
             const body = document.querySelector(".add-entry-popup .popup-body");
@@ -132,11 +139,39 @@ export class EntryPopup {
             const n = create_notify(editing ? "Modification en cours" : "Création en cours", "Veuillez patienter...");
 
             try {
-                if (editing) await Entry.updatedEntry(data);
-                else for (const e of entries) await Entry.createEntry(e);
+                if (editing){
+                    await Entry.updatedEntry(data);
+                    await Historique.createHistorique(
+                        User.userConnected?.userId,
+                        entry?.created_at,
+                        "stock",
+                        Historique.text.stock({
+                            label : "Modification entrée",
+                            product : findProduct(data.productId)?.libelle,
+                            qty : data.quantity
+                        })
+                    );
+                } 
+                else for (const e of entries) {
+                    await Entry.createEntry(e);
+                    let ent = await  Entry.getEntryByProductId(e.productId);
+                    if(ent){
+                        await Historique.createHistorique(
+                            User.userConnected?.userId,
+                            ent?.created_at,
+                            "stock",
+                            Historique.text.stock({
+                                label : "Entrée",
+                                product : findProduct(e.productId)?.libelle,
+                                qty : e.quantity
+                            })
+                        );
+                    }
+                }
 
                 await Inventories.build_inventory(true);
                 await Inventories.build_inventory_datails(true);
+                
 
                 n.success("Terminée");
 
@@ -206,6 +241,16 @@ export class EntryPopup {
 
         try {
             await Entry.deleteEntry(entry.entryId);
+            await Historique.createHistorique(
+                User.userConnected?.userId,
+                entry?.created_at,
+                "stock",
+                Historique.text.stock({
+                    label : "Suppression d'entrée",
+                    product : entry.productName,
+                    qty : entry.quantity
+                })
+            );
 
             await Inventories.build_inventory(true);
             await Inventories.build_inventory_datails(true);

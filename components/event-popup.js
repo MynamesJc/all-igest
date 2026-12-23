@@ -1,6 +1,8 @@
 import { Event } from "../controls/events.js";
 import { Products } from "../controls/products.js";
 import { Inventories } from "../controls/inventories.js";
+import { User } from "../controls/users.js";
+import { Historique } from "../controls/historiques.js";
 
 export class EventPopup {
     static showAddEvent() { return EventPopup.open_event_form(); }
@@ -231,8 +233,48 @@ export class EventPopup {
             const n = create_notify(editing ? "Modification en cours" : "Enregistrement en cours", "Veuillez patienter...");
 
             try {
-                if (editing) await Event.updateEvent({ eventId: data.eventId, ...payload({ ...data, ...snapshot() }) });
-                else for (const e of items) await Event.createEvent(payload(e));
+                if (editing) {
+                    await Event.updateEvent({ eventId: data.eventId, ...payload({ ...data, ...snapshot() }) });
+                    await Historique.createHistorique(
+                        User.userConnected?.userId,
+                        event?.created_at,
+                        "evenement",
+                        Historique.text.evenement({
+                            type : isEvent() ? "evenement" :"depense",
+                            nature : isEvent() ? data.nature : "",
+                            nombre : isEvent() ? data.nombre : "",
+                            motif :isEvent() ? `Modification évènement : ` : "Modification dépense" + data.motif,
+                            cashier : `${User.userConnected.userName ?? "Owner"}`,
+                            amount : `${data.amount}`
+                        })
+                    );
+                }
+                else for (const e of items){
+                    const r = await Event.createEvent(payload(e));
+                    let even = {};
+                    console.log("is e", e);
+
+                    if(r.status === "success" ){
+                        const allEvents = await Event.getSiteEvents();
+                        if(allEvents){
+                            even = allEvents.find(e => e.eventId === r.eventId);
+                        }
+                    }
+
+                    await Historique.createHistorique(
+                        User.userConnected?.userId,
+                        even?.created_at,
+                        "evenement",
+                        Historique.text.evenement({
+                            type : isEvent() ? "evenement" : "depense",
+                            nature : isEvent() ? e.nature : "",
+                            nombre : isEvent() ? e.nombre : "",
+                            motif :isEvent() ? `évènement : ` : "dépense" + e.motif,
+                            cashier : `${User.userConnected.userName ?? "Owner"}`,
+                            amount : `${e.amount}`
+                        })
+                    );
+                } 
 
                 await Inventories.build_inventory(true);
                 await Event.buildEvent(true);
@@ -329,6 +371,19 @@ export class EventPopup {
 
         try {
             await Event.deleteEvent(event.eventId);
+            await Historique.createHistorique(
+                User.userConnected?.userId,
+                event?.created_at,
+                "evenement",
+                Historique.text.evenement({
+                    type : isEvent() ? "evenement" : "depense",
+                    nature : isEvent() ? event.nature : "",
+                    nombre : isEvent() ? event.nombre : "",
+                    motif :isEvent() ? `Modification évènement : ` : "Modification dépense" + event.motif,
+                    cashier : `${User.userConnected.userName ?? "Owner"}`,
+                    amount : `${event.amount}`
+                })
+            );
 
             await Inventories.build_inventory(true);
             await Event.buildEvent(true);
