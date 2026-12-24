@@ -37,7 +37,7 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'Email manquant']);
                 break;
             }
-            $stmt = $pdo->prepare("SELECT * FROM Entreprises WHERE email = ?");
+            $stmt = $pdo->prepare("SELECT * FROM entreprises WHERE email = ?");
             $stmt->execute([$email]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             echo json_encode(['status' => 'success', 'company' => $row ?: null]);
@@ -60,14 +60,14 @@ try {
                 if (!$stmt->fetch()) throw new Exception('Owner introuvable');
 
                 if ($ifu !== '') {
-                    $stmt = $pdo->prepare("SELECT entrepId FROM Entreprises WHERE ifu = ?");
+                    $stmt = $pdo->prepare("SELECT entrepId FROM entreprises WHERE ifu = ?");
                     $stmt->execute([$ifu]);
                     if ($stmt->fetch()) throw new Exception('IFU déjà utilisé');
                 }
 
                 $logoUrl = upload_image($logoDir, $logoWeb, 'logo');
 
-                $stmt = $pdo->prepare("INSERT INTO Entreprises (entrepId, ownerId, logoUrl, ifu, name, adresse, tel, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt = $pdo->prepare("INSERT INTO entreprises (entrepId, ownerId, logoUrl, ifu, name, adresse, tel, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
                 $stmt->execute([
                     $entrepId,
                     $ownerId,
