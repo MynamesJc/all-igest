@@ -3,6 +3,8 @@ header('Content-Type: application/json');
 ini_set('display_errors', 0);
 error_reporting(E_ALL);
 require 'db.php';
+require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/utilities.php';
 
 $data   = !empty($_POST) ? $_POST : (json_decode(file_get_contents('php://input'), true) ?? []);
 $action = $data['action'] ?? null;
@@ -41,81 +43,49 @@ try {
             echo json_encode(['status' => 'success', 'company' => $row ?: null]);
             break;
 
+
         case 'createCompany':
-            $ownerId = trim($data['ownerId'] ?? '');
-            $name    = trim($data['name'] ?? '');
-            $ifu     = trim($data['ifu'] ?? '');
+            $input    = !empty($_POST) ? $_POST : ($data ?? []);
+            $ownerId  = trim($input['ownerId'] ?? '');
+            $name     = trim($input['name'] ?? '');
+            $ifu      = trim($input['ifu'] ?? '');
             $entrepId = uuid();
+            $logoUrl  = null;
 
-            if ($ownerId === '' || $name === '') {
-                echo json_encode(['status' => 'error', 'message' => 'ownerId ou name manquant']);
-                break;
+            try {
+                if ($ownerId === '' || $name === '') throw new Exception('ownerId ou name manquant');
+
+                $stmt = $pdo->prepare("SELECT userId FROM users WHERE userId = ? AND userProfile = 'A'");
+                $stmt->execute([$ownerId]);
+                if (!$stmt->fetch()) throw new Exception('Owner introuvable');
+
+                if ($ifu !== '') {
+                    $stmt = $pdo->prepare("SELECT entrepId FROM Entreprises WHERE ifu = ?");
+                    $stmt->execute([$ifu]);
+                    if ($stmt->fetch()) throw new Exception('IFU déjà utilisé');
+                }
+
+                $logoUrl = upload_image($logoDir, $logoWeb, 'logo');
+
+                $stmt = $pdo->prepare("INSERT INTO Entreprises (entrepId, ownerId, logoUrl, ifu, name, adresse, tel, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([
+                    $entrepId,
+                    $ownerId,
+                    $logoUrl,
+                    $ifu !== '' ? $ifu : null,
+                    $name,
+                    $input['adresse'] ?? null,
+                    $input['tel'] ?? null,
+                    $input['email'] ?? null
+                ]);
+
+                echo json_encode(['status' => 'success', 'entrepId' => $entrepId, 'logoUrl' => $logoUrl]);
+            } catch (Throwable $e) {
+                if ($logoUrl) delete_image($logoUrl, $logoDir, $logoWeb);
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
             }
-
-            $stmt = $pdo->prepare("SELECT userId FROM users WHERE userId = ? AND userProfile = 'A'");
-            $stmt->execute([$ownerId]);
-            if (!$stmt->fetch()) {
-                echo json_encode(['status' => 'error', 'message' => 'Owner introuvable']);
-                break;
-            }
-
-            if ($ifu !== '') {
-                $stmt = $pdo->prepare("SELECT entrepId FROM Entreprises WHERE ifu = ?");
-                $stmt->execute([$ifu]);
-                if ($stmt->fetch()) {
-                    echo json_encode(['status' => 'error', 'message' => 'IFU déjà utilisé']);
-                    break;
-                }
-            }
-
-            $logoUrl = null;
-            if (!empty($_FILES['logo']) && $_FILES['logo']['error'] !== UPLOAD_ERR_NO_FILE) {
-                $file = $_FILES['logo'];
-
-                if ($file['error'] !== UPLOAD_ERR_OK) {
-                    echo json_encode(['status' => 'error', 'message' => 'Échec de l\'envoi du logo (code ' . $file['error'] . ')']);
-                    break;
-                }
-
-                $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-                $mime  = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-
-                if (!isset($types[$mime])) {
-                    echo json_encode(['status' => 'error', 'message' => 'Logo invalide (jpg, png ou webp)']);
-                    break;
-                }
-                if ($file['size'] > 2 * 1024 * 1024) {
-                    echo json_encode(['status' => 'error', 'message' => 'Logo trop lourd (2 Mo max)']);
-                    break;
-                }
-                if (!is_dir($logoDir) && !mkdir($logoDir, 0755, true)) {
-                    echo json_encode(['status' => 'error', 'message' => 'Dossier des logos inaccessible']);
-                    break;
-                }
-
-                $filename = bin2hex(random_bytes(12)) . '.' . $types[$mime];
-                $logoPath = $logoDir . $filename;
-                if (!move_uploaded_file($file['tmp_name'], $logoPath)) {
-                    $logoPath = null;
-                    echo json_encode(['status' => 'error', 'message' => 'Échec de l\'enregistrement du logo']);
-                    break;
-                }
-                $logoUrl = $logoWeb . $filename;
-            }
-
-            $stmt = $pdo->prepare("INSERT INTO Entreprises (entrepId, ownerId, logoUrl, ifu, name, adresse, tel, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([
-                $entrepId,
-                $ownerId,
-                $logoUrl,
-                $ifu !== '' ? $ifu : null,
-                $name,
-                $data['adresse'] ?? null,
-                $data['tel']     ?? null,
-                $data['email']   ?? null
-            ]);
-            echo json_encode(['status' => 'success', 'entrepId' => $pdo->lastInsertId(), 'logoUrl' => $logoUrl]);
             break;
+            
 
         case 'getCompanyByOwnerId':
             $ownerId = trim($data['ownerId'] ?? '');

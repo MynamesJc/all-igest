@@ -33,6 +33,8 @@ export class Inventories {
         cashExpected : 0,
     };
 
+    static inventory = [];
+
 
     static get entrepId() {
         return LocalStorage.company?.entrepId;
@@ -124,6 +126,41 @@ export class Inventories {
     static async getInventoryPayments() {
         const r = await inventoriesService.getInventoryPayments(Inventories.siteId, ...Inventories.getDates());
         return r.status === "success" ? r : { cash: 0, deposit: 0, amount: 0 };
+    }
+
+
+    // FOR INVENTORY
+
+    static currentList = [];
+
+    static compute(p) {
+        const v = Inventories.getVerified(p);
+        if (v === "") return { finalStock: p.finalStock, sales: p.sales, amount: p.amount, interval: 0 };
+        const sales = Math.max(0, p.totalStock - Number(v));
+        const amount = sales * p.prixUnit;
+        return { finalStock: Number(v), sales, amount, interval: amount - p.amount };
+    }
+
+    static cell(p, key) {
+        return `<span data-cell="${key}-${p.productId}">${format_number(Inventories.compute(p)[key])}</span>`;
+    }
+
+    static updateRow(p) {
+        const r = Inventories.compute(p);
+        ["finalStock", "sales", "amount"].forEach(key => {
+            const el = document.querySelector(`[data-cell="${key}-${p.productId}"]`);
+            if (el) el.textContent = format_number(r[key]);
+        });
+        Inventories.updateTotals();
+    }
+
+    static updateTotals() {
+
+        const show = (selector, n) => {
+            const el = document.querySelector(selector);
+            if (el) el.innerHTML = create_simple_text(format_number(n), "var(--small-size)", "var(--dark-color)", "start", "600");
+        };
+      
     }
 
 
@@ -301,13 +338,16 @@ export class Inventories {
                 none: "—"
             })[p.entryState] },
             { key: "totalStock", label: "Stk. total", render: p => format_number(p.totalStock) },
-            { key: "finalStock", label: "Stk. final", render: p => format_number(p.verifiedStock === 0 ?  p.finalStock : p.verifiedStock) },
-            { key: "prixUnit",   label: "P. unit", render: p => format_number(p.prixUnit ) },
-            { key: "sales",  label: "Ventes",  render: p => format_number(p.sales) },
-            { key: "amount", label: "Montant", render: p => format_number(p.amount) },
+            { key: "finalStock", label: "Stk. final", render: p => Inventories.cell(p, "finalStock") },
+            { key: "prixUnit",   label: "P. unit", render: p => format_number(p.prixUnit) },
+            { key: "sales",  label: "Ventes",  render: p => Inventories.cell(p, "sales") },
+            { key: "amount", label: "Montant", render: p => Inventories.cell(p, "amount") },
             { key: "verifiedStock", label: "Stk. vérif", render: p => p.closed
                 ? format_number(p.verifiedStock)
-                : create_simple_input("0", "transparent", (v) => Inventories.setVerified(p.productId, p.finalStock, p.prixUnit, v), "", Inventories.getVerified(p), "number") },
+                : create_simple_input("0", "transparent", (v) => {
+                    Inventories.setVerified(p.productId, p.finalStock, p.prixUnit, v);
+                    Inventories.updateRow(p);
+                }, "", Inventories.getVerified(p), "number") },
         ];
 
 
@@ -339,7 +379,7 @@ export class Inventories {
                 ${money("VERSEMENT :", field("cash", cash - Inventories.inventoryData.depense))}
                 ${money("DEPOT :", field("deposit", deposit))}
                 ${money("TTC", value(ttc))}
-                ${create_simple_button("Verifier", "var(--light-color)", "var(--primary-color)", "", () => {Inventories.verifyInventory()})}
+                ${Inventories.status === "Vérifié & Clôturé"  ? "" : create_simple_button("Verifier", "var(--light-color)", "var(--primary-color)", "", () => {Inventories.verifyInventory()})}
             `;
         };
 
@@ -348,6 +388,7 @@ export class Inventories {
         const renderTable = async () => {
             const table = document.querySelector(".inventory-table");
             const foot  = document.querySelector(".inventory-foot");
+            
             if (!table || !foot) return;
 
             const current = ++token;
@@ -367,11 +408,17 @@ export class Inventories {
             });
 
             const editable = Inventories.period === "day" && Inventories.categoryId != "all";
-            const total = list.reduce((sum, p) => sum + p.amount, 0);
+            const interval = Math.max(0, ...list.map(p => p.verifiedInterval || 0));
+            const statut = Number(list.length > 0 && list.every(p => p.closed));
+            console.log("Statut Inventory", statut);
+            const total = list.reduce((sum, p) => sum + p.amount, 0) + interval;
+            Inventories.status = statut === 1 ? "Vérifié & Clôturé" : "Non vérifié";
 
             Inventories.inventoryData.cashExpected = receipts.cash;
             foot.innerHTML = footHtml(receipts.cash, receipts.deposit, total, editable);
+            Inventories.build_inventoryHead(true);
             Inventories.build_inventory_datails(true);
+            Inventories.inventory = list;
         };
 
         Inventories.refreshTable = renderTable;
@@ -402,29 +449,43 @@ export class Inventories {
         data.interval = data.total - (data.cash + data.deposit + data.depense + data.events);
 
         const verified = data.statut === "Vérifié & Clôturé";
-        const money    = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR");
+        const money = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR");
 
-        const text = (t, color = "var(--text-color)", size = "var(--small-size)", weight = "w500") =>
-            create_simple_text(t, size, color, "start", weight);
-
-        const row = (title, value, unit = "") => `
-            <div class="inventory-detail-field dflex-start-1 gap-0.3">
-                ${text(title)}${value}${unit ? text(unit) : ""}
+        const line = (label, n, tone = "") => `
+            <div class="cash-line ${tone}">
+                <span>${label}</span>
+                <i></i>
+                <b>${money(n)}</b>
             </div>`;
 
-        const amount = (title, n, color = "var(--dark-color)") =>
-            row(title, text(money(n), color, "0.85rem"), "XOF");
+        const gap = Math.round(Number(data.interval) || 0);
+        const [state, message] = gap === 0 ? ["ok", "CAISSE EQUILIBREE"]
+            : gap > 0 ? ["bad", "ECART DE CAISSE"]
+            : ["extra", "EXCEDENT EN CAISSE"];
 
         const content = `
-            <span class="title">${create_simple_text("Détails de caisse", "var(--normal-size)", "var(--primary-color)")}</span>
-            <div class="dblock-start-1 gap-05">
-                ${amount("TOTAL VENTE :", data.total)}
-                ${amount("ENCAISSE :", data.caisseCash)}
-                ${amount("VERSEMENT :", data.cash)}
-                ${amount("DEPENSES :", data.depense, "var(--warning-color)")}
-                ${amount("EVENEMENTS :", data.events, "var(--warning-color)")}
-                ${amount("DEPOT :", data.deposit)}
-                ${amount("ECART :", data.interval, data.interval >= 0 ? "var(--succes-color)" : "var(--danger-color)")}
+            <div class="cash-head">
+                <span>DETAILS DE CAISSE</span>
+                <em class="${verified ? "closed" : ""}">${data.statut}</em>
+            </div>
+            <div class="cash-hero">
+                <span>Total des ventes</span>
+                <strong>${money(data.total)} <small>XOF</small></strong>
+            </div>
+            <div class="cash-group">
+                <p>Argent reçu</p>
+                ${line("ENCAISSE", data.caisseCash)}
+                ${line("VERSEMENT", data.cash)}
+                ${line("DEPOT", data.deposit)}
+            </div>
+            <div class="cash-group">
+                <p>Sorties</p>
+                ${line("DEPENSES", data.depense, "out")}
+                ${line("EVENEMENTS", data.events, "out")}
+            </div>
+            <div class="cash-result ${state}">
+                <span>${message}</span>
+                <strong>${money(Math.abs(gap))} <small>XOF</small></strong>
             </div>
         `;
 
@@ -444,6 +505,8 @@ export class Inventories {
             somme = somme + (e.verifiedStock - e.finalStock ) * e.prixUnit;
         });
 
+        console.log("somme collection", somme);
+        console.log("inventory", Inventories.currentList);
 
     }
 

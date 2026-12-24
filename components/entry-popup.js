@@ -10,8 +10,13 @@ export class EntryPopup {
     static showEditentry(entry) { return EntryPopup.open_entry_form(entry); }
 
     static async open_entry_form(entry = null) {
+
+        if(Inventories.status === "Vérifié & Clôturé"){
+            create_notify().warn("Inventaire cloturé", "Aucune action d'entrée fournisseur possible sur cet inventaire.");
+            return;
+        };
+
         const editing = !!entry;
-        console.log("entry on update",entry);
 
         const data = editing ? {
             entryId:   entry.entryId,
@@ -229,6 +234,12 @@ export class EntryPopup {
     }
 
     static async showDeleteEntry(entry) {
+
+        if(Inventories.status === "Vérifié & Clôturé"){
+            create_notify().warn("Inventaire cloturé", "Aucune action d'entrée fournisseur possible sur cet inventaire.");
+            return;
+        };
+        
         const ok = await create_alert(
             "Supprimer cette entrée",
             `${entry.quantity} sera définitivement prélevé du stock initial pour le produit ${entry.productName}`,

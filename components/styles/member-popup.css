@@ -2,7 +2,7 @@
 
 .popup{
     background: var(--light-color);
-    border-radius: 16px;
+    border-radius: var(--border-radius);
     width: min(420px, 94vw);
     max-height: 0;
     overflow: hidden;

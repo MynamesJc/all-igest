@@ -9,6 +9,12 @@ export class EventPopup {
     static showEditEvent(event) { return EventPopup.open_event_form(event); }
 
     static async open_event_form(event = null) {
+
+        if(Inventories.status === "Vérifié & Clôturé"){
+            create_notify().warn("Inventaire cloturé", "Aucune action d'évènement possible sur cet inventaire.");
+            return;
+        };
+
         const editing = !!event;
 
         const data = editing ? {
@@ -357,6 +363,12 @@ export class EventPopup {
     }
 
     static async showDeleteEvent(event) {
+
+        if(Inventories.status === "Vérifié & Clôturé"){
+            create_notify().warn("Inventaire cloturé", "Aucune action d'évènement possible sur cet inventaire.");
+            return;
+        };
+
         const ok = await create_alert(
             "Supprimer cet enregistrement",
             event.type === "evenement"

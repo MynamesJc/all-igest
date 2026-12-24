@@ -137,6 +137,23 @@ try {
         $photos = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $photos[$r["productId"]] = $r;
 
+        $st = $pdo->prepare("
+            SELECT productId, SUM(verifiedInterval)
+            FROM stock_inventories
+            WHERE siteId = ? AND closedState = 1 AND inventoryDate BETWEEN ? AND ?
+            GROUP BY productId");
+        $st->execute([$siteId, $from, $to]);
+        $intervals = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+
+
+        $st = $pdo->prepare("
+            SELECT productId, unitPrice
+            FROM stock_inventories
+            WHERE siteId = ? AND closedState = 1 AND inventoryDate BETWEEN ? AND ?
+            ORDER BY inventoryDate ASC");
+        $st->execute([$siteId, $from, $to]);
+        $prices = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+
         $inventory = [];
         foreach ($products as $p) {
             $id       = $p["productId"];
@@ -170,22 +187,24 @@ try {
             }
 
             $total = $initial + $delivered;
+            $price = (int)($prices[$id] ?? $p["prixUnit"]);
 
             $inventory[] = [
                 "productId"       => $id,
                 "libelle"         => $p["libelle"],
                 "image"           => $p["image"],
-                "prixUnit"        => (int)$p["prixUnit"],
                 "initialStock"    => $initial,
                 "entries"         => $in,
                 "entryState"      => $pending > 0 ? "pending" : ($in > 0 ? "delivered" : "none"),
                 "totalStock"      => $total,
                 "sales"           => $netSales,
                 "finalStock"      => $total - $netSales,
-                "amount"          => $netSales * (int)$p["prixUnit"],
-                "soldAmount"      => $sold * (int)$p["prixUnit"],
+                "prixUnit"        => $price,
+                "amount"          => $netSales * $price,
+                "soldAmount"      => $sold * $price,
                 "verifiedStock"   => isset($photos[$id]["verifiedStock"]) ? (int)$photos[$id]["verifiedStock"] : null,
-                "closed"          => ($photos[$id]["closedState"] ?? 0) == 1
+                "closed"          => ($photos[$id]["closedState"] ?? 0) == 1,
+                "verifiedInterval" => (int)($intervals[$id] ?? 0),
             ];
         }
 
