@@ -1,4 +1,4 @@
-const SITES_API = "/all-Igest/models/php-model/sites.php";
+import { SITES_API } from "./root.js";
 
 async function call(body) {
     try {

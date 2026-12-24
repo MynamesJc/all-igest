@@ -1,4 +1,6 @@
-const PRODUCTS_API = "/all-Igest/models/php-model/products.php";
+
+
+import { PRODUCTS_API } from "./root.js";
 
 async function call(body) {
     try {

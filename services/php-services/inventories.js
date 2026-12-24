@@ -1,4 +1,5 @@
-const INVENTORIES_API =  "/all-Igest/models/php-model/inventories.php";
+
+import { INVENTORIES_API } from "./root.js";
 
 async function call(body) {
     try {

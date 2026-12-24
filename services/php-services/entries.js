@@ -1,4 +1,4 @@
-const ENTRIES_API = "/all-Igest/models/php-model/entries.php";
+import { ENTRIES_API } from "./root.js";
 
 async function call(body) {
     try {

@@ -1,4 +1,4 @@
-const USERS_API =  "/all-Igest/models/php-model/user.php";
+import { USERS_API } from "./root.js";
 
 async function call(body) {
     try {

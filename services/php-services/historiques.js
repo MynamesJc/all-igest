@@ -1,5 +1,5 @@
 
-const HISTORIQUE_API = "/all-Igest/models/php-model/historiques.php";
+import { HISTORIQUE_API } from "./root.js";
 
 async function call(body) {
     try {

@@ -1,6 +1,6 @@
 
 
-const RECEIPTS_CATEGORIES_API =  "/all-Igest/models/php-model/receipts-categories.php";
+import { RECEIPTS_CATEGORIES_API } from "./root.js";
 
 async function call(body) {
     try {

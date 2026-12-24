@@ -1,4 +1,4 @@
-const EVENTS_API = "/all-Igest/models/php-model/events.php";
+import { EVENTS_API } from "./root.js";
 
 async function call(body) {
     try {

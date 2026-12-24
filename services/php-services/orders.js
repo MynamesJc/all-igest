@@ -1,11 +1,11 @@
 
 
+import { ORDERS_API } from "./root.js";
 
-const PRODUCTS_API =  "/all-Igest/models/php-model/orders.php";
 
 async function call(body) {
     try {
-        const res  = await fetch(PRODUCTS_API, {
+        const res  = await fetch(ORDERS_API, {
             method:  "POST",
             headers: { "Content-Type": "application/json" },
             body:    JSON.stringify(body)

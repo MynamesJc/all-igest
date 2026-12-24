@@ -1,4 +1,4 @@
-const SESSIONS_API = "/all-Igest/models/php-model/sessions.php";
+import { SESSIONS_API } from "./root.js";
 
 async function call(body) {
     try {

@@ -1,4 +1,4 @@
-const COMPANY_API = "/all-Igest/models/php-model/company.php";
+import { COMPANY_API } from "./root.js";
 
 async function parse(res) {
     const text = await res.text();

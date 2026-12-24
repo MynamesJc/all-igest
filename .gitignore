@@ -1,11 +1,11 @@
-# secrets / config base de données
+
 models/php-model/db.php
 .env
 
-# uploads utilisateurs
+
 assets/uploads/
 
-# système / éditeur
+
 .DS_Store
 Thumbs.db
 .vscode/

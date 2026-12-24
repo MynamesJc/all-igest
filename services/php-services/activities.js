@@ -1,5 +1,5 @@
 
-const ACTIVITIES_API = "/all-Igest/models/php-model/activities.php";
+import { ACTIVITIES_API } from "./root.js";
 
 async function call(body) {
     try {

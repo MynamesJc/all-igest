@@ -1,5 +1,5 @@
 
-const PAYMENTS_API = "/all-Igest/models/php-model/payments.php";
+import { PAYMENTS_API } from "./root.js";
 
 async function call(body) {
     try {

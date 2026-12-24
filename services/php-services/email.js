@@ -1,4 +1,5 @@
-const MAIL_API = "../../models/php-model/email.php";
+
+import { MAIL_API } from "./root.js";
 
 async function call(body) {
     try {
