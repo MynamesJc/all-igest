@@ -222,7 +222,7 @@ async function ownerSubscribing(btn) {
         const res2 = await c.create(company_data.logo);
 
         if (res2.status !== "success") {
-            Toast.failure("Création impossible company.", { position: "top" });
+            Toast.failure(`Création impossible company. ${res2.message}` , { position: "top" });
             return;
         }
 
