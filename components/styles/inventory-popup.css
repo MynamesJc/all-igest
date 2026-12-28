@@ -1,0 +1,20 @@
+
+.validate-block{
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+
+.validate-line{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.validate-divider{
+    flex-shrink: 0;
+    height: 1px;
+    background: var(--text-color);
+    opacity: .2;
+}

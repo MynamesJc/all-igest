@@ -1,5 +1,6 @@
 
 models/php-model/db.php
+models/php-model/config.php
 .env
 
 

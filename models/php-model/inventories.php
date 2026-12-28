@@ -253,6 +253,86 @@ try {
             break;
 
 
+        case "saveInventory":
+            $entrepId      = $data["entrepId"] ?? "";
+            $siteId        = $data["siteId"] ?? "";
+            $userId        = $data["userId"] ?? "";
+            $inventoryDate = $data["inventoryDate"] ?? "";
+            $inventory     = $data["inventory"] ?? [];
+
+            if ($entrepId === "" || $siteId === "" || $userId === "") throw new Exception("Paramètres manquants");
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $inventoryDate)) throw new Exception("Date invalide");
+            if (!is_array($inventory) || !$inventory) throw new Exception("Inventaire vide");
+
+            $find = $pdo->prepare("SELECT inventoryId, closedState FROM stock_inventories WHERE entrepId = ? AND siteId = ? AND productId = ? AND inventoryDate = ? LIMIT 1");
+
+            $update = $pdo->prepare("UPDATE stock_inventories SET initialStock = ?, entries = ?, sales = ?, finalStock = ?, verifiedStock = ?, unitPrice = ?, verifiedInterval = ?, userId = ? WHERE inventoryId = ?");
+
+            $insert = $pdo->prepare("INSERT INTO stock_inventories (inventoryId, entrepId, siteId, productId, inventoryDate, initialStock, entries, sales, finalStock, verifiedStock, unitPrice, verifiedInterval, userId) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+            $saved   = 0;
+            $skipped = 0;
+
+            $pdo->beginTransaction();
+
+            foreach ($inventory as $item) {
+                $productId = $item["productId"] ?? "";
+                if ($productId === "") throw new Exception("productId manquant");
+
+                $verified = $item["verifiedStock"] ?? null;
+
+                $values = [
+                    (int)($item["initialStock"] ?? 0),
+                    (int)($item["entries"] ?? 0),
+                    (int)($item["sales"] ?? 0),
+                    (int)($item["finalStock"] ?? 0),
+                    $verified === null || $verified === "" ? null : (int)$verified,
+                    (int)($item["prixUnit"] ?? 0),
+                    (int)($item["verifiedInterval"] ?? 0),
+                    $userId
+                ];
+
+                $find->execute([$entrepId, $siteId, $productId, $inventoryDate]);
+                $row = $find->fetch(PDO::FETCH_ASSOC);
+
+                if ($row && $row["closedState"] == 1) {
+                    $skipped++;
+                    continue;
+                }
+
+                if ($row) {
+                    $update->execute([...$values, $row["inventoryId"]]);
+                } else {
+                    $insert->execute([$entrepId, $siteId, $productId, $inventoryDate, ...$values]);
+                }
+
+                $saved++;
+            }
+
+            $pdo->commit();
+
+            echo json_encode(["status" => "success", "message" => "Inventaire enregistré", "saved" => $saved, "skipped" => $skipped]);
+            break;
+
+
+        case "closeInventory":
+            $entrepId      = $data["entrepId"] ?? "";
+            $siteId        = $data["siteId"] ?? "";
+            $userId        = $data["userId"] ?? "";
+            $inventoryDate = $data["inventoryDate"] ?? "";
+            $productIds    = array_values($data["productIds"] ?? []);
+
+            if ($entrepId === "" || $siteId === "" || $userId === "" || !$productIds) throw new Exception("Paramètres manquants");
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $inventoryDate)) throw new Exception("Date invalide");
+
+            $marks = implode(",", array_fill(0, count($productIds), "?"));
+            $st = $pdo->prepare("UPDATE stock_inventories SET closedState = 1, userId = ? WHERE entrepId = ? AND siteId = ? AND inventoryDate = ? AND productId IN ($marks)");
+            $st->execute([$userId, $entrepId, $siteId, $inventoryDate, ...$productIds]);
+
+            echo json_encode(["status" => "success", "message" => "Inventaire clôturé"]);
+            break;
+
+
         default:
             throw new Exception("Action inconnue");
     }

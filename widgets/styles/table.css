@@ -30,6 +30,13 @@
 .data-table tbody tr{
     transition: background .15s;
     cursor: pointer;
+    color: var(--text-color);
+    font-size: var(--small-size);
+}
+
+.data-table tbody tr td{
+    color: var(--text-color);
+    font-size: var(--small-size);
 }
 
 .data-table tbody tr[data-id]{

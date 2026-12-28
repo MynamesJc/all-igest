@@ -33,4 +33,8 @@ export const inventoriesService = {
         dateFrom,
         dateTo
     }),
+
+    saveInventory : (payload) => call({ ...payload, action: "saveInventory" }),
+    
+    closeInventory : (payload) => call({ ...payload, action: "closeInventory" }),
 };

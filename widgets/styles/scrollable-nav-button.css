@@ -22,11 +22,12 @@
 .scroll-nav-item {
     flex-shrink: 0;
     padding: .4rem .9rem;
-    border: 1px solid var(--border-color);
+    border: none;
     border-radius: var(--border-radius-small);
     background: var(--light-color);
     color: var(--dark-color);
     font-family: inherit;
+    background: var(--surface-bg);
     font-size: var(--small-size);
     cursor: pointer;
     white-space: nowrap;
@@ -34,12 +35,11 @@
 }
 
 .scroll-nav-item:hover {
-    background: var(--surface-bg);
+    background: var(--hover-color);
 }
 
 .scroll-nav-item.active {
     background: var(--primary-color);
-    border-color: var(--primary-color);
     color: #fff;
 }
 

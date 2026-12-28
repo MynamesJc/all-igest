@@ -4,6 +4,7 @@ ini_set('display_errors', 0);
 error_reporting(E_ALL);
 require 'db.php';
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/email.php';
 
 $data   = json_decode(file_get_contents('php://input'), true) ?? [];
 $action = $data['action'] ?? null;
@@ -29,6 +30,14 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'userId manquant']);
                 break;
             }
+            $st = $pdo->prepare("SELECT u.userName, COALESCE(NULLIF(u.email, ''), c.email) AS email FROM users u LEFT JOIN entreprises c ON c.ownerId = u.userId WHERE u.userId = ? LIMIT 1");
+            $st->execute([$userId]);
+            $to = $st->fetch(PDO::FETCH_ASSOC);
+
+            if (!$to || empty($to['email'])) {
+                echo json_encode(['status' => 'error', 'message' => 'Aucun email pour ce compte']);
+                break;
+            }
 
             $pdo->prepare("UPDATE sessions SET state = 'expired' WHERE userId = ? AND state = 'live'")
                 ->execute([$userId]);
@@ -36,6 +45,11 @@ try {
             $authcode = auth_code();
             $stmt = $pdo->prepare("INSERT INTO sessions (authcode, userId, userStatut, state) VALUES (?, ?, 'disconnected', 'live')");
             $stmt->execute([$authcode, $userId]);
+
+            if (!sendAuthCode($to['email'], $to['userName'] ?: 'Utilisateur', $authcode)) {
+                echo json_encode(['status' => 'error', 'message' => "Échec de l'envoi du code"]);
+                break;
+            }
 
             echo json_encode([
                 'status'    => 'success',
@@ -117,5 +131,5 @@ try {
 } catch (Exception $e) {
     error_log($e->getMessage());
     http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => 'Erreur serveur']);
+echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
 }

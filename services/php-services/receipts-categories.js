@@ -26,4 +26,5 @@ export const receiptsCategoriesService = {
         dateFrom,
         dateTo
     }),
+    createCategReceipt : (payload) => call({ ...payload, action: "createCategReceipt" }),
 };

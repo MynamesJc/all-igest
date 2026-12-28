@@ -1,0 +1,38 @@
+
+.histo-day {
+    padding: .8rem 0;
+    font-size: var(--small-size);
+    color: var(--dark-color);
+}
+
+.histo-day summary {
+    cursor: pointer;
+    color: var(--primary-color);
+}
+
+.histo-title {
+    color: var(--dark-color);
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.histo-summary {
+    padding: .4rem 0 .8rem 1rem;
+}
+
+.histo-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .2rem 0 .2rem 1rem;
+}
+
+.histo-row .who{
+    color: var(--primary-color);
+}
+
+.histo-row .object{
+    color: var(--text-color);
+}

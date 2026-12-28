@@ -1,6 +1,7 @@
 import { create_leftContent } from "../../components/leftcontent.js";
 import { create_rightContent } from "../../components/rightcontent.js";
 import { SitePopup } from "../../components/site-popup.js";
+import { Historique } from "../../controls/historiques.js";
 import { Sites } from "../../controls/sites.js";
 import { User } from "../../controls/users.js";
 
@@ -135,29 +136,33 @@ export class SiteUI {
     }
 
 
-    static renderSiteHistorique() {
+    static async renderSiteHistorique() {
         const site = SiteUI.site;
         if (!site) return;
 
-        const html = `
+        document.querySelector(".right-content").innerHTML = `
             <div class="site-right-content">
                 <div class="site-head">
                     ${create_listTitle(
                         get_icon("history", 20),
                         create_simple_text("Historiques d'activité", "var(--normal-size)", "var(--dark-color)", "start", "600"),
                         create_simple_text(site.name, "var(--small-size)", "var(--text-color)", "start", ""),
-                        "", 
-                        "", 
+                        "",
+                        "",
                         true
                     )}
                 </div>
                 <div class="site-history scrollable-content">
-                    ${create_default_content("", "Aucun historique", "Les activités du site apparaîtront ici.")}
+                    ${create_default_content(create_spinner_2(""))}
                 </div>
             </div>
         `;
 
-        document.querySelector(".right-content").innerHTML = html;
-    
+        const container = document.querySelector(".site-history");
+        const rows = await Historique.logSiteHistorique(site.siteId);
+        if (!container.isConnected) return;
+
+        container.innerHTML = Historique.renderSiteHistorique(rows);
     }
+
 }

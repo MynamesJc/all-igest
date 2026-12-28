@@ -33,8 +33,6 @@ export class Inventories {
         cashExpected : 0,
     };
 
-    static inventory = [];
-
 
     static get entrepId() {
         return LocalStorage.company?.entrepId;
@@ -128,10 +126,28 @@ export class Inventories {
         return r.status === "success" ? r : { cash: 0, deposit: 0, amount: 0 };
     }
 
+    static async saveInventory(inventory) {
+        const entrepId = Inventories.entrepId;
+        const siteId = Inventories.siteId;
+        const userId = User.userConnected?.userId;
+        const [inventoryDate] = Inventories.getDates();
+
+        if (Inventories.period !== "day") return { status: "error", message: "Passez en mode journalier" };
+        if (!entrepId || !siteId || !userId) return { status: "error", message: "Paramètres manquants" };
+        if (!inventory?.length) return { status: "error", message: "Inventaire vide" };
+
+        const r = await inventoriesService.saveInventory({ entrepId, siteId, userId, inventoryDate, inventory });
+
+        if (r.status !== "success") {
+            console.error("[saveInventory]", r.message);
+            return { status: "error", message: r.message || "Enregistrement impossible" };
+        }
+
+        return r;
+    }
+
 
     // FOR INVENTORY
-
-    static currentList = [];
 
     static compute(p) {
         const v = Inventories.getVerified(p);
@@ -145,6 +161,12 @@ export class Inventories {
         return `<span data-cell="${key}-${p.productId}">${format_number(Inventories.compute(p)[key])}</span>`;
     }
 
+
+    static verifiedGap() {
+        return Inventories.collectVerified()
+            .reduce((s, e) => s + (e.verifiedStock - e.finalStock) * e.prixUnit, 0);
+    }
+
     static updateRow(p) {
         const r = Inventories.compute(p);
         ["finalStock", "sales", "amount"].forEach(key => {
@@ -154,13 +176,15 @@ export class Inventories {
         Inventories.updateTotals();
     }
 
-    static updateTotals() {
 
-        const show = (selector, n) => {
-            const el = document.querySelector(selector);
-            if (el) el.innerHTML = create_simple_text(format_number(n), "var(--small-size)", "var(--dark-color)", "start", "600");
-        };
-      
+    static updateTotals() {
+        const total = Inventories.totalAmount(Inventories.currentList);
+        Inventories.inventoryData.total = total;
+
+        const el = document.querySelector('[data-total="ttc"]');
+        if (el) el.innerHTML = create_simple_text(format_number(total), "var(--small-size)", "var(--dark-color)", "start", "600");
+
+        Inventories.build_inventory_datails(true);
     }
 
 
@@ -240,6 +264,12 @@ export class Inventories {
         Inventories.refreshTable?.();
     }
 
+    static totalAmount(list) {
+        return list.reduce((sum, p) => sum + (Inventories.getVerified(p) === ""
+            ? p.amount + (p.verifiedInterval || 0)
+            : Inventories.compute(p).amount), 0);
+    }
+
 
     static async build_inventoryHead(reload = false) {
         if (!Inventories.categories.length) await Inventories.loadCategories();
@@ -266,6 +296,8 @@ export class Inventories {
             </div>
         `;
     }
+
+    
 
 
     static async build_inventory(reload = false) {
@@ -373,12 +405,13 @@ export class Inventories {
                 ? create_default_input("0", (v) => { onInput(key, Math.max(0, Math.floor(Number(v) || 0))) }, "number", "", n || "")
                 : value(n);
             const money = (title, content) => `<div class="inventory-total">${label(title)}${content}${label("XOF")}</div>`;
-
+            
             return `
                 ${money("ENCAISSE :", field("cash", cash))}
                 ${money("VERSEMENT :", field("cash", cash - Inventories.inventoryData.depense))}
                 ${money("DEPOT :", field("deposit", deposit))}
-                ${money("TTC", value(ttc))}
+                ${money("TTC", `<span data-total="ttc">${value(ttc)}</span>`)}
+                
                 ${Inventories.status === "Vérifié & Clôturé"  ? "" : create_simple_button("Verifier", "var(--light-color)", "var(--primary-color)", "", () => {Inventories.verifyInventory()})}
             `;
         };
@@ -400,6 +433,8 @@ export class Inventories {
             ]);
             if (current !== token) return;
 
+            Inventories.currentList = list;
+
             const rows = list.map((p, i) => ({ ...p, n: String(i + 1).padStart(2, "0") }));
 
             table.innerHTML = create_table(columns, rows, {
@@ -408,17 +443,17 @@ export class Inventories {
             });
 
             const editable = Inventories.period === "day" && Inventories.categoryId != "all";
-            const interval = Math.max(0, ...list.map(p => p.verifiedInterval || 0));
             const statut = Number(list.length > 0 && list.every(p => p.closed));
-            console.log("Statut Inventory", statut);
-            const total = list.reduce((sum, p) => sum + p.amount, 0) + interval;
+            const total = Inventories.totalAmount(list);
             Inventories.status = statut === 1 ? "Vérifié & Clôturé" : "Non vérifié";
 
+            Inventories.inventory = list;
+            Inventories.currentList = list;
             Inventories.inventoryData.cashExpected = receipts.cash;
             foot.innerHTML = footHtml(receipts.cash, receipts.deposit, total, editable);
             Inventories.build_inventoryHead(true);
             Inventories.build_inventory_datails(true);
-            Inventories.inventory = list;
+
         };
 
         Inventories.refreshTable = renderTable;
@@ -494,20 +529,145 @@ export class Inventories {
             if (el) el.innerHTML = content;
         }
 
-        return `<div class="section inventory-details dblock-start-1">${content}</div>`;
+        return `
+            <div class="section inventory-details dblock-start-1">${content}</div>
+        `;
     }
 
 
-    static async verifyInventory(){
-        const collection = Inventories.collectVerified();
-        let somme = 0;
-        collection.forEach(e =>{
-            somme = somme + (e.verifiedStock - e.finalStock ) * e.prixUnit;
+    static showValidadeInventoriePopup(before, after, onConfirm) {
+        const text = (t, color = "var(--text-color)", weight = "", size = "var(--small-size)" ) =>
+            create_simple_text(t, "var(--small-size)", color, "start", weight);
+
+        const line = (label, n) => `<div class="validate-line">
+            ${text(label)}
+            ${text(`${format_number(n)} XOF`, n < 0 ? "var(--danger-color)" : "var(--dark-color)", "600")}
+        </div>`;
+
+        const block = (title, data) => `<div class="validate-block">
+            ${text(title, "var(--dark-color)", "600")}
+            ${line("Total", data.total)}
+            ${line("Écart", data.gap)}
+        </div>`;
+
+        let overlay;
+
+        const cancel = create_simple_button("Annuler", "var(--dark-color)", "var(--hover-color)", "", () => overlay.close());
+
+        const confirm = create_simple_button("Confirmer", "var(--light-color)", "var(--primary-color)", "", async (e, btn) => {
+            set_button_simulating(btn, true);
+            const ok = await onConfirm();
+            set_button_simulating(btn, false);
+            if (ok) overlay.close();
         });
 
-        console.log("somme collection", somme);
-        console.log("inventory", Inventories.currentList);
+        overlay = create_overlay(`
+            <div class="popup validate-popup">
+                <div class="popup-header">
+                    ${create_listTitle(
+                        "", 
+                        text("Etat de caisse", "var(--dark-color)", "600", "var(--middle-size)"),
+                        date_short(date_parse(Inventories.getDates()[0])),
 
+                    )}
+                </div>
+                <div class="popup-body">
+                    ${block("Avant vérification", before)}
+                    <div class="validate-divider"></div>
+                    ${block("Après vérification", after)}
+                </div>
+                <div class="popup-footer">
+                    <div class="popup-actions">${cancel}${confirm}</div>
+                </div>
+            </div>
+        `, true, "center", false, true);
     }
+
+
+    static async verifyInventory() {
+        if(Inventories.categoryId != "all"){
+            create_notify.warn("Attention", "L'inventaire est vérifié pour toutes les catégories.");
+            return;
+        }
+        const n = create_notify("Inventaire", "Vérification en cours...");
+        const list = Inventories.currentList;
+        const { interval } = Inventories.inventoryData;
+
+        const before = {
+            total: list.reduce((sum, p) => sum + p.amount, 0),
+            gap: list.reduce((sum, p) => sum + (p.verifiedInterval || 0), 0)
+        };
+        const after = { total: Inventories.totalAmount(list), gap: interval };
+
+        const inventory = list.map(p => {
+            const v = Inventories.getVerified(p);
+            if (v === "") return { ...p };
+            const { finalStock, sales, amount, interval } = Inventories.compute(p);
+            return { ...p, finalStock, sales, amount, verifiedStock: Number(v), verifiedInterval: interval };
+        });
+
+        const r = await Inventories.saveInventory(inventory);
+        if (r.status !== "success") {
+            n.error(r.message);
+            return r;
+        }
+
+        n.success("Vérifié");
+        Inventories.build_inventory(true)
+        Inventories.build_inventoryHead(true);
+        Inventories.build_inventory_datails(true);
+        Inventories.showValidadeInventoriePopup(before, after, () => Inventories.confirmInventory(inventory));
+        return r;
+    }
+
+    static async confirmInventory(inventory) {
+        const n = create_notify("Inventaire", "Clôture en cours...");
+        const { cash, deposit, cashExpected } = Inventories.inventoryData;
+
+        if (Inventories.categoryId !== "all") {
+            const receipt = await ReceiptsCategories.createReceipt(Inventories.categoryId, cashExpected, cash, deposit);
+            if (receipt.status !== "success") {
+                n.error(receipt.message);
+                return false;
+            }
+        }
+
+        const [inventoryDate] = Inventories.getDates();
+        const r = await inventoriesService.closeInventory({
+            entrepId: Inventories.entrepId,
+            siteId: Inventories.siteId,
+            userId: User.userConnected?.userId,
+            inventoryDate,
+            productIds: inventory.map(p => p.productId)
+        });
+
+        if (r.status !== "success") {
+            n.error(r.message);
+            return false;
+        }
+
+        await Historique.createHistorique(
+            User.userConnected?.userId,
+            AppDate.from,
+            "caisse",
+            Historique.text.caisse({ 
+                sales : Inventories.inventoryData.total, 
+                cashed : Inventories.inventoryData.cash, 
+                deposit : Inventories.inventoryData.deposit, 
+                events : Inventories.inventoryData.events , 
+                gap : Inventories.inventoryData.interval, 
+                status : "Vérifié & Clôturé"
+            })
+        );
+
+        n.success(r.message);
+
+        Inventories.build_inventory(true)
+        Inventories.build_inventoryHead(true);
+        Inventories.build_inventory_datails(true);
+        return true;
+    }
+
+
 
 }
