@@ -128,8 +128,8 @@ try {
             echo json_encode(['status' => 'error', 'message' => 'Action inconnue']);
     }
 
-} catch (Exception $e) {
+}catch (Throwable $e) {
     error_log($e->getMessage());
     http_response_code(500);
-echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+    echo json_encode(['status' => 'error', 'message' => basename($e->getFile()) . ':' . $e->getLine() . ' ' . $e->getMessage()]);
 }
