@@ -11,3 +11,4 @@ assets/uploads/
 Thumbs.db
 .vscode/
 node_modules/
+config.php
